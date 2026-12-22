@@ -2,3 +2,5 @@
 styles/*.css
 # Text is wrapped by hand
 *.md
+
+data/beers.json

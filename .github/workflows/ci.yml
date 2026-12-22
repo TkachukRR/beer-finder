@@ -1,7 +1,8 @@
 name: CI
 
-# A short check for every pull request: a gitleaks secret scan, ESLint and
-# Prettier. Pushes to dev and master are not checked again, their code has
+# A short check for every pull request: a gitleaks secret scan, ESLint,
+# Prettier, unit tests and a check that styles/main.css is compiled from the
+# current main.scss. Pushes to dev and master are not checked again, their code has
 # already passed as a pull request. Changes in documentation only run nothing.
 
 on:
@@ -52,3 +53,13 @@ jobs:
       - name: Formatting
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run format:check
+
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+
+      - name: Compiled CSS is up to date
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          npm run build:css
+          git diff --exit-code --stat -- styles

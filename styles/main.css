@@ -71,6 +71,13 @@
   left: -3px;
 }
 
+.notice {
+  padding: 8px 16px;
+  text-align: center;
+  background-color: #fff3cd;
+  color: #4d3800;
+}
+
 .main {
   height: 100%;
   overflow-y: scroll;
@@ -155,7 +162,6 @@
   margin-right: 10px;
 }
 .searches__button {
-  min-width: -moz-max-content;
   min-width: max-content;
   padding: 5px 10px;
   font-weight: 500;
@@ -439,4 +445,4 @@ html {
 html::-webkit-scrollbar {
   width: 0px;
   height: 0px;
-}/*# sourceMappingURL=main.css.map */
+}

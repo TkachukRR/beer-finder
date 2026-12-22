@@ -4,21 +4,22 @@ import {
   SEARCH_FORM_ICON,
   SEARCH_FORM_PLACEHOLDER,
   SEARCH_VALID_LENGTH,
-  BASE_URL,
-  BASE_ROOT,
-  BASE_SEARCH_PARAM,
+  SAVED_DATA_MSG,
   ERROR_MSG,
   NAVI_BTN_NEXT_NAME,
   PRODUCT_PER_PAGE,
+  PRODUCT_PER_RANDOM,
   NAVI_BTN_TOP_NAME,
   SEARCHES_LENGTH,
   FOOTER_SLOGAN,
 } from './constants.js';
+import { BeerApi } from './beerApi.js';
 import { Modal } from './Modal.js';
 import { getLocalStorage, setLocalStorage } from './localStorage.js';
 
 export class BeerFinder {
   #appTag;
+  #api = new BeerApi({ onSavedData: () => this.showSavedDataNotice() });
   #lastSearches = [];
   #pageNumber = 1;
   #favoriteIDs = [];
@@ -46,15 +47,15 @@ export class BeerFinder {
     this.renderApp();
     this.addHeaderListeners();
 
-    this.fetchRandomElement()
-      .then((randomElement) => {
-        this.rerenderMainInnerMarkup(randomElement, 'Random products:');
+    this.#api
+      .getRandom(PRODUCT_PER_RANDOM)
+      .then((products) => {
+        this.rerenderMainInnerMarkup(products, 'Random products:');
 
         this.controlNaviTopBtnVisibility();
       })
       .catch((error) => console.error(error));
 
-    this.insertRandomProductItems(PRODUCT_PER_PAGE);
     this.addMainListeners();
 
     const tagMain = this.#appTag.querySelector('.main');
@@ -211,9 +212,8 @@ export class BeerFinder {
         } " alt="${prod.name}" width="50px"/>
         <div class="product__content">
           <h3 class="product__title">
-            ${prod.name} 
-            - 
-            <span class="product__tagline">${prod.tagline}</span>
+            ${prod.name}
+            ${prod.tagline && `- <span class="product__tagline">${prod.tagline}</span>`}
           </h3>
           <p class="product__brewed">First brewed: ${prod.first_brewed}</p>
           <p class="product__desc"> ${prod.description}</p>
@@ -252,9 +252,8 @@ export class BeerFinder {
         } " alt="${prod.name}" width="50px"/>
         <div class="sproduct__content">
           <h3 class="sproduct__title">
-            ${prod.name} 
-            - 
-            <span class="sproduct__tagline">${prod.tagline}</span>
+            ${prod.name}
+            ${prod.tagline && `- <span class="sproduct__tagline">${prod.tagline}</span>`}
           </h3>
           <p class="sproduct__brewed">First brewed: ${prod.first_brewed}</p>
           <p class="sproduct__abv">Alcohol by volume: ${prod.abv}%</p>
@@ -370,7 +369,7 @@ export class BeerFinder {
       }
 
       case 'Random products:':
-        this.insertRandomProductItems(PRODUCT_PER_PAGE + 1);
+        this.insertRandomProductItems(PRODUCT_PER_RANDOM);
         break;
     }
   }
@@ -388,9 +387,10 @@ export class BeerFinder {
     const modalWindow = new Modal();
     modalWindow.show();
 
-    const ids = this.getFavouriteIDs().join('|');
+    const ids = this.getFavouriteIDs();
 
-    this.fetchIDs(ids)
+    this.#api
+      .getByIds(ids)
       .then((data) => {
         const showModalWithFavourites = () =>
           modalWindow.setContent(this.makeFavouritesMarkup(data));
@@ -494,7 +494,8 @@ export class BeerFinder {
     const modalWindow = new Modal();
     modalWindow.show();
 
-    this.fetchIDs(productID)
+    this.#api
+      .getByIds([productID])
       .then((data) => {
         const showModalWithSingleProduct = () =>
           modalWindow.setContent(this.makeProductCardMarkup(...data));
@@ -535,32 +536,13 @@ export class BeerFinder {
   }
 
   fetchData(param, pageNumber = this.#pageNumber) {
-    return fetch(
-      `${BASE_URL}${BASE_ROOT}?page=${pageNumber}&per_page=${PRODUCT_PER_PAGE}&${BASE_SEARCH_PARAM}=${param}`,
-    ).then((response) => {
-      if (!response.ok) {
-        throw new Error(response.status);
-      }
-      return response.json();
-    });
+    return this.#api.search(param, pageNumber, PRODUCT_PER_PAGE);
   }
 
-  fetchIDs(ids) {
-    return fetch(`${BASE_URL}${BASE_ROOT}?ids=${ids}`).then((response) => {
-      if (!response.ok) {
-        throw new Error(response.status);
-      }
-      return response.json();
-    });
-  }
-
-  fetchRandomElement() {
-    return fetch(`${BASE_URL}${BASE_ROOT}/random`).then((response) => {
-      if (!response.ok) {
-        throw new Error(response.status);
-      }
-      return response.json();
-    });
+  showSavedDataNotice() {
+    this.#appTag
+      .querySelector('.header')
+      .insertAdjacentHTML('beforeend', `<p class="notice" role="status">${SAVED_DATA_MSG}</p>`);
   }
 
   getLastSearches() {
@@ -586,13 +568,10 @@ export class BeerFinder {
   }
 
   insertRandomProductItems(quantity) {
-    for (let i = 1; i < quantity; i++) {
-      this.fetchRandomElement()
-        .then((randomElement) => {
-          this.insertProductItems(randomElement);
-        })
-        .catch((error) => console.error(error));
-    }
+    this.#api
+      .getRandom(quantity)
+      .then((products) => this.insertProductItems(products))
+      .catch((error) => console.error(error));
   }
 
   getPageNumber() {
