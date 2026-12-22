@@ -18,6 +18,8 @@ public class AppTests : BunitContext
         Services.AddScoped<ListStorage>();
         Services.AddScoped<Catalogue>();
         Services.AddScoped<Favourites>();
+        Services.AddScoped<Comparison>();
+        Services.AddScoped<SimilarBeers>();
         Services.AddScoped<SearchHistory>();
     }
 
@@ -88,8 +90,28 @@ public class AppTests : BunitContext
         Search(app, "zzz");
         Answer(app);
 
-        Assert.Equal("No beer found. Try a shorter name.", app.Find(".main__message").TextContent.Trim());
+        Assert.Equal("No beer found. Try a shorter name or other filters.", app.Find(".main__message").TextContent.Trim());
         Assert.Empty(app.FindAll(".history"));
+    }
+
+    [Fact]
+    public void Filters_join_the_search_and_can_be_cleared()
+    {
+        var app = Start();
+
+        app.FindAll(".filters select")[0].Change("3");
+        Answer(app, Beers.Create(1));
+        Assert.Equal("Beers that fit", app.Find(".main__title").TextContent);
+
+        Search(app, "punk");
+        Answer(app, Beers.Create(1));
+        var catalogue = Services.GetRequiredService<Catalogue>();
+        Assert.Equal(new BeerFilter { Name = "punk", Strength = ValueRange.Strengths[3] }, catalogue.ShownFilter);
+
+        app.Find(".filters button").Click();
+        Answer(app, Beers.Create(1));
+        Assert.Equal(new BeerFilter { Name = "punk" }, catalogue.ShownFilter);
+        Assert.Empty(app.FindAll(".filters button"));
     }
 
     [Fact]
@@ -160,6 +182,40 @@ public class AppTests : BunitContext
         Assert.Equal("0", app.Find(".header__count").TextContent);
         Assert.StartsWith("No favourites yet.", app.Find(".dialog p").TextContent, StringComparison.Ordinal);
         Assert.Contains("Add to favourites", app.Find(".button--favourite").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Similar_beer_opens_in_the_same_dialog()
+    {
+        var app = Start(Beers.Create(1, "Origin") with { Abv = 5 });
+        app.Find(".beer__name button").Click();
+        Answer(app, Beers.Create(2, "Neighbour") with { Abv = 5.1 });
+
+        Assert.Equal("Neighbour, 5.1%", app.WaitForElement(".similar .chip").TextContent.Trim());
+        app.Find(".similar .chip").Click();
+
+        Assert.Equal("Neighbour", app.Find(".dialog__title").TextContent);
+        Assert.Single(app.FindAll("dialog"));
+    }
+
+    [Fact]
+    public void Two_beers_are_compared_on_a_chart()
+    {
+        var app = Start(
+            Beers.Create(1, "Light") with { Abv = 4, Ibu = 30 },
+            Beers.Create(2, "Strong") with { Abv = 8 });
+
+        app.FindAll(".beer__actions .button--quiet:not(.button--favourite)")[0].Click();
+        Assert.Contains("choose one more", app.Find(".compare-bar").TextContent, StringComparison.Ordinal);
+        app.FindAll(".beer__actions .button--quiet:not(.button--favourite)")[1].Click();
+        app.Find(".compare-bar .button").Click();
+
+        Assert.Equal(
+            ["4% ABV", "8% ABV", "30 IBU", "no data", "no data", "no data"],
+            app.FindAll(".measure__value").Select(value => value.TextContent));
+        Assert.Equal(
+            ["--share: 0.5", "--share: 1", "--share: 1", "--share: 0", "--share: 0", "--share: 0"],
+            app.FindAll(".measure__bar").Select(bar => bar.GetAttribute("style")));
     }
 
     private IRenderedComponent<App> Start(params Beer[] beers)

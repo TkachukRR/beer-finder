@@ -253,6 +253,11 @@ a {
   pointer-events: auto;
 }
 
+/* Above the bar with the compared beers. */
+.compare-bar ~ .to-top a {
+  top: calc(100vh - 140px);
+}
+
 @media (max-width: 767px) {
   .header__inner {
     flex-wrap: wrap;

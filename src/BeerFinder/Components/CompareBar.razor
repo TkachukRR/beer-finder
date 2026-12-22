@@ -1,0 +1,31 @@
+@if (Beers.Count > 0)
+{
+    <section class="compare-bar" aria-label="Comparison">
+        <p class="compare-bar__text">
+            @if (Beers.Count == Comparison.Size)
+            {
+                <text>@Beers[0].Name <span>and</span> @Beers[1].Name</text>
+            }
+            else
+            {
+                <text>@Beers[0].Name <span>and… choose one more beer</span></text>
+            }
+        </p>
+        @if (Beers.Count == Comparison.Size)
+        {
+            <button class="button" type="button" @onclick="OnOpened">Show comparison</button>
+        }
+        <button class="button button--quiet" type="button" @onclick="OnCleared">Clear</button>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Beer> Beers { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpened { get; set; }
+
+    [Parameter]
+    public EventCallback OnCleared { get; set; }
+}

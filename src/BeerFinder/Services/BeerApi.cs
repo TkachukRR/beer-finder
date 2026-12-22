@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -18,7 +19,7 @@ public sealed partial class BeerApi(HttpClient http, ILogger<BeerApi> logger) : 
     private const string PatternCharacters = @"\^$.*+?()[]{}|";
 
     // The service refuses a page of fewer than 10 or more than 80 beers.
-    private const int MaxPerPage = 80;
+    public const int MaxPerPage = 80;
 
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(8);
 
@@ -31,22 +32,22 @@ public sealed partial class BeerApi(HttpClient http, ILogger<BeerApi> logger) : 
     public static string? GetPhotoUrl(Beer beer) => beer.Image is null ? null : $"{ApiUrl}/images/{beer.Image}";
 
     public async Task<IReadOnlyList<Beer>> SearchAsync(
-        string name, int page, int perPage, CancellationToken cancellationToken = default)
+        BeerFilter filter, int page, int perPage, CancellationToken cancellationToken = default)
     {
         // The service puts the name into a regular expression without escaping it.
-        var query = string.Concat(name.Where(letter => !PatternCharacters.Contains(letter))).Trim();
-        if (query.Length == 0)
+        var name = string.Concat(filter.Name.Where(letter => !PatternCharacters.Contains(letter))).Trim();
+        if (name.Length == 0 && filter.Name.Length > 0)
         {
             return [];
         }
 
         return await RequestAsync(
             token => GetAsync(
-                $"{ApiUrl}/beers?page={page}&per_page={perPage}&beer_name={Uri.EscapeDataString(query)}",
+                $"{ApiUrl}/beers?page={page}&per_page={perPage}{GetConditions(filter with { Name = name })}",
                 AppJsonContext.Default.ListBeer,
                 token),
             beers => [.. beers
-                .Where(beer => beer.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .Where(beer => IsMatch(beer, filter with { Name = name }))
                 .Skip((page - 1) * perPage)
                 .Take(perPage)],
             cancellationToken);
@@ -76,6 +77,30 @@ public sealed partial class BeerApi(HttpClient http, ILogger<BeerApi> logger) : 
             },
             beers => Random.Shared.GetItems(beers.ToArray(), count).DistinctBy(beer => beer.Id).ToList(),
             cancellationToken);
+
+    private static string GetConditions(BeerFilter filter)
+    {
+        (string Name, string? Value)[] conditions =
+        [
+            ("beer_name", filter.Name),
+            ("food", filter.Food),
+            ("abv_gt", filter.Strength.Over?.ToString(CultureInfo.InvariantCulture)),
+            ("abv_lt", filter.Strength.Under?.ToString(CultureInfo.InvariantCulture)),
+            ("ibu_gt", filter.Bitterness.Over?.ToString(CultureInfo.InvariantCulture)),
+            ("ibu_lt", filter.Bitterness.Under?.ToString(CultureInfo.InvariantCulture)),
+        ];
+        return string.Concat(conditions
+            .Where(condition => !string.IsNullOrEmpty(condition.Value))
+            .Select(condition => $"&{condition.Name}={Uri.EscapeDataString(condition.Value!)}"));
+    }
+
+    // The same conditions for the saved catalogue.
+    private static bool IsMatch(Beer beer, BeerFilter filter) =>
+        beer.Name.Contains(filter.Name, StringComparison.OrdinalIgnoreCase)
+        && filter.Strength.Contains(beer.Abv)
+        && filter.Bitterness.Contains(beer.Ibu)
+        && (filter.Food.Length == 0
+            || beer.FoodPairing.Any(food => food.Contains(filter.Food, StringComparison.OrdinalIgnoreCase)));
 
     private async Task<IReadOnlyList<Beer>> RequestAsync(
         Func<CancellationToken, Task<List<Beer>>> fromService,
