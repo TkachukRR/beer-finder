@@ -1,3 +1,3 @@
-import { BeerFinder } from "./scripts/BeerFinder.js";
+import { BeerFinder } from './scripts/BeerFinder.js';
 
-const beerFinder = new BeerFinder("#beerFinder");
+new BeerFinder('#beerFinder');
