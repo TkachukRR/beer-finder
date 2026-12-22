@@ -88,8 +88,28 @@ public class AppTests : BunitContext
         Search(app, "zzz");
         Answer(app);
 
-        Assert.Equal("No beer found. Try a shorter name.", app.Find(".main__message").TextContent.Trim());
+        Assert.Equal("No beer found. Try a shorter name or other filters.", app.Find(".main__message").TextContent.Trim());
         Assert.Empty(app.FindAll(".history"));
+    }
+
+    [Fact]
+    public void Filters_join_the_search_and_can_be_cleared()
+    {
+        var app = Start();
+
+        app.FindAll(".filters select")[0].Change("3");
+        Answer(app, Beers.Create(1));
+        Assert.Equal("Beers that fit", app.Find(".main__title").TextContent);
+
+        Search(app, "punk");
+        Answer(app, Beers.Create(1));
+        var catalogue = Services.GetRequiredService<Catalogue>();
+        Assert.Equal(new BeerFilter { Name = "punk", Strength = ValueRange.Strengths[3] }, catalogue.ShownFilter);
+
+        app.Find(".filters button").Click();
+        Answer(app, Beers.Create(1));
+        Assert.Equal(new BeerFilter { Name = "punk" }, catalogue.ShownFilter);
+        Assert.Empty(app.FindAll(".filters button"));
     }
 
     [Fact]

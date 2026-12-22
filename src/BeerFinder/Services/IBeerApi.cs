@@ -7,7 +7,7 @@ public interface IBeerApi
     /// <summary>Raised once, when the service does not answer and the saved catalogue takes over.</summary>
     event Action? SavedDataUsed;
 
-    Task<IReadOnlyList<Beer>> SearchAsync(string name, int page, int perPage, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Beer>> SearchAsync(BeerFilter filter, int page, int perPage, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Beer>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
 

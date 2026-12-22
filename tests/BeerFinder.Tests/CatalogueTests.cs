@@ -1,3 +1,4 @@
+using BeerFinder.Models;
 using BeerFinder.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -15,7 +16,7 @@ public sealed class CatalogueTests : IDisposable
     [Fact]
     public async Task Random_beers_always_have_more()
     {
-        var show = _catalogue.ShowRandomAsync();
+        var show = _catalogue.OpenAsync(BeerFilter.Empty);
         Assert.Equal(CatalogueStatus.Loading, _catalogue.Status);
         _api.Requests[0].Answer.SetResult(Beers.Range(1, 2));
         await show;
@@ -40,21 +41,21 @@ public sealed class CatalogueTests : IDisposable
     [Fact]
     public async Task Late_answer_of_an_older_search_is_ignored()
     {
-        var older = _catalogue.SearchAsync("stout");
-        var newer = _catalogue.SearchAsync("lager");
+        var older = _catalogue.OpenAsync(new BeerFilter { Name = "stout" });
+        var newer = _catalogue.OpenAsync(new BeerFilter { Name = "lager" });
         _api.Requests[1].Answer.SetResult(Beers.Range(1, 1));
         _api.Requests[0].Answer.SetResult(Beers.Range(50, 5));
         await Task.WhenAll(older, newer);
 
-        Assert.Equal("lager", _catalogue.ShownQuery);
+        Assert.Equal("lager", _catalogue.ShownFilter.Name);
         Assert.Equal([1], _catalogue.Beers.Select(beer => beer.Id));
     }
 
     [Fact]
     public async Task Late_error_of_an_older_search_is_ignored()
     {
-        var older = _catalogue.SearchAsync("stout");
-        var newer = _catalogue.SearchAsync("lager");
+        var older = _catalogue.OpenAsync(new BeerFilter { Name = "stout" });
+        var newer = _catalogue.OpenAsync(new BeerFilter { Name = "lager" });
         _api.Requests[0].Answer.SetException(new HttpRequestException("Down"));
         _api.Requests[1].Answer.SetResult(Beers.Range(1, 1));
         await Task.WhenAll(older, newer);
@@ -66,9 +67,9 @@ public sealed class CatalogueTests : IDisposable
     public async Task Previous_beers_stay_while_a_search_is_loading()
     {
         await SearchAsync("stout", 3);
-        var search = _catalogue.SearchAsync("lager");
+        var search = _catalogue.OpenAsync(new BeerFilter { Name = "lager" });
 
-        Assert.Equal(("lager", "stout", 3), (_catalogue.Query, _catalogue.ShownQuery, _catalogue.Beers.Count));
+        Assert.Equal(("lager", "stout", 3), (_catalogue.Filter.Name, _catalogue.ShownFilter.Name, _catalogue.Beers.Count));
 
         _api.Requests[1].Answer.SetResult([]);
         await search;
@@ -108,7 +109,7 @@ public sealed class CatalogueTests : IDisposable
     public async Task Failed_search_shows_no_beers()
     {
         await SearchAsync("stout", 3);
-        var search = _catalogue.SearchAsync("lager");
+        var search = _catalogue.OpenAsync(new BeerFilter { Name = "lager" });
         _api.Requests[1].Answer.SetException(new HttpRequestException("Down"));
         await search;
 
@@ -119,7 +120,7 @@ public sealed class CatalogueTests : IDisposable
 
     private async Task SearchAsync(string query, int found)
     {
-        var search = _catalogue.SearchAsync(query);
+        var search = _catalogue.OpenAsync(new BeerFilter { Name = query });
         _api.Requests[^1].Answer.SetResult(Beers.Range(1, found));
         await search;
     }

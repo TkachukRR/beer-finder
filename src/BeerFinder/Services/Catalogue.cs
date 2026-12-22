@@ -23,10 +23,10 @@ public sealed partial class Catalogue(IBeerApi api, ILogger<Catalogue> logger) :
     public CatalogueStatus Status { get; private set; } = CatalogueStatus.Loading;
 
     /// <summary>The latest search, also while it is loading. Empty for random beers.</summary>
-    public string Query { get; private set; } = "";
+    public BeerFilter Filter { get; private set; } = BeerFilter.Empty;
 
     /// <summary>The search that <see cref="Beers"/> belong to.</summary>
-    public string ShownQuery { get; private set; } = "";
+    public BeerFilter ShownFilter { get; private set; } = BeerFilter.Empty;
 
     /// <summary>The previous beers stay until the answer comes, so the page does not jump.</summary>
     public IReadOnlyList<Beer> Beers { get; private set; } = [];
@@ -35,9 +35,39 @@ public sealed partial class Catalogue(IBeerApi api, ILogger<Catalogue> logger) :
 
     public bool IsLoadingMore { get; private set; }
 
-    public Task ShowRandomAsync() => OpenAsync("");
+    /// <summary>Shows random beers when the filter is empty.</summary>
+    public async Task OpenAsync(BeerFilter filter)
+    {
+        var token = StartRequest();
+        Filter = filter;
+        Status = CatalogueStatus.Loading;
+        IsLoadingMore = false;
+        Changed?.Invoke();
+        try
+        {
+            var beers = await LoadAsync(1, token);
+            token.ThrowIfCancellationRequested();
 
-    public Task SearchAsync(string query) => OpenAsync(query);
+            _page = 1;
+            Beers = beers;
+            HasMore = CanHaveMore(beers);
+            Status = CatalogueStatus.Ready;
+        }
+        catch (Exception) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            LogLoadFailed(logger, exception);
+            Beers = [];
+            HasMore = false;
+            Status = CatalogueStatus.Failed;
+        }
+
+        ShownFilter = filter;
+        Changed?.Invoke();
+    }
 
     public async Task LoadMoreAsync()
     {
@@ -78,46 +108,13 @@ public sealed partial class Catalogue(IBeerApi api, ILogger<Catalogue> logger) :
         _request = null;
     }
 
-    private async Task OpenAsync(string query)
-    {
-        var token = StartRequest();
-        Query = query;
-        Status = CatalogueStatus.Loading;
-        IsLoadingMore = false;
-        Changed?.Invoke();
-        try
-        {
-            var beers = await LoadAsync(1, token);
-            token.ThrowIfCancellationRequested();
-
-            _page = 1;
-            Beers = beers;
-            HasMore = CanHaveMore(beers);
-            Status = CatalogueStatus.Ready;
-        }
-        catch (Exception) when (token.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception exception)
-        {
-            LogLoadFailed(logger, exception);
-            Beers = [];
-            HasMore = false;
-            Status = CatalogueStatus.Failed;
-        }
-
-        ShownQuery = query;
-        Changed?.Invoke();
-    }
-
     private Task<IReadOnlyList<Beer>> LoadAsync(int page, CancellationToken cancellationToken) =>
-        Query.Length > 0
-            ? api.SearchAsync(Query, page, PageSize, cancellationToken)
-            : api.GetRandomAsync(RandomSize, cancellationToken);
+        Filter.IsEmpty
+            ? api.GetRandomAsync(RandomSize, cancellationToken)
+            : api.SearchAsync(Filter, page, PageSize, cancellationToken);
 
     // A search page that is not full is the last one, random beers do not end.
-    private bool CanHaveMore(IReadOnlyList<Beer> beers) => Query.Length == 0 || beers.Count == PageSize;
+    private bool CanHaveMore(IReadOnlyList<Beer> beers) => Filter.IsEmpty || beers.Count == PageSize;
 
     // Only the latest request may change the state, the one before it is cancelled.
     private CancellationToken StartRequest()

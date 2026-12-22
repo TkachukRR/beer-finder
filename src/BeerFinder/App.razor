@@ -27,6 +27,8 @@
         <RecentSearches Queries="History.Queries" OnSelected="SearchAgainAsync" />
     }
 
+    <BeerFilters Filter="Catalogue.Filter" FilterChanged="Catalogue.OpenAsync" />
+
     <h2 class="main__title" aria-live="polite">@Title</h2>
 
     <ul class="beers" aria-busy="@(IsBusy ? "true" : "false")">
@@ -76,16 +78,19 @@
 
     private bool IsBusy => Catalogue.Status == CatalogueStatus.Loading || Catalogue.IsLoadingMore;
 
-    private string Title => Catalogue.ShownQuery.Length > 0
-        ? $"Results for “{Catalogue.ShownQuery}”"
-        : "Fresh from the tap";
+    private string Title => Catalogue.ShownFilter switch
+    {
+        { IsEmpty: true } => "Fresh from the tap",
+        { Name: "" } => "Beers that fit",
+        { Name: var name } => $"Results for “{name}”",
+    };
 
     private string Message => Catalogue switch
     {
         { Status: CatalogueStatus.Failed } => "Could not load the beers. Check the connection and try again.",
         { Beers.Count: > 0 } => "",
         { Status: CatalogueStatus.Loading } => "Pouring…",
-        _ => "No beer found. Try a shorter name.",
+        _ => "No beer found. Try a shorter name or other filters.",
     };
 
     protected override async Task OnInitializedAsync()
@@ -93,7 +98,7 @@
         Api.SavedDataUsed += ShowNotice;
         Catalogue.Changed += StateHasChanged;
         Favourites.Changed += StateHasChanged;
-        await Catalogue.ShowRandomAsync();
+        await Catalogue.OpenAsync(BeerFilter.Empty);
     }
 
     public void Dispose()
@@ -113,14 +118,15 @@
     private async Task SearchAsync(string query)
     {
         // Enter right after the search has already started by itself.
-        if (query == Catalogue.Query && Catalogue.Status != CatalogueStatus.Failed)
+        if (query == Catalogue.Filter.Name && Catalogue.Status != CatalogueStatus.Failed)
         {
             return;
         }
 
-        await Catalogue.SearchAsync(query);
+        var filter = Catalogue.Filter with { Name = query };
+        await Catalogue.OpenAsync(filter);
 
-        if (query.Length > 0 && Catalogue.ShownQuery == query && Catalogue.Beers.Count > 0)
+        if (query.Length > 0 && Catalogue.ShownFilter == filter && Catalogue.Beers.Count > 0)
         {
             History.Add(query);
         }
