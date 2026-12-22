@@ -1,4 +1,4 @@
-# Dependabot keeps the workflow actions and the development tools current,
+# Dependabot keeps the workflow actions and the NuGet packages current,
 # monthly and grouped. Its pull requests go to dev like all others.
 version: 2
 updates:
@@ -13,7 +13,7 @@ updates:
       actions:
         patterns:
           - '*'
-  - package-ecosystem: npm
+  - package-ecosystem: nuget
     directory: /
     target-branch: dev
     schedule:
@@ -21,6 +21,6 @@ updates:
     commit-message:
       prefix: build
     groups:
-      tools:
+      packages:
         patterns:
           - '*'

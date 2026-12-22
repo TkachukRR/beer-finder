@@ -1,0 +1,72 @@
+@implements IDisposable
+
+<search class="search">
+    <form class="search__form" novalidate @onsubmit="SubmitAsync">
+        <label class="visually-hidden" for="search">Beer name</label>
+        <input class="search__input"
+               id="search"
+               type="search"
+               placeholder="Punk IPA, stout, lager…"
+               autocomplete="off"
+               aria-describedby="search-hint"
+               value="@Text"
+               @oninput="OnInputAsync" />
+        <button class="search__button" type="submit">Search</button>
+    </form>
+    <p class="search__hint" id="search-hint" role="status">@_hint</p>
+</search>
+
+@code {
+    private const int MinLength = 3;
+    private const int TypingPauseMs = 300;
+
+    private string _hint = "";
+    private CancellationTokenSource? _typing;
+
+    [Parameter]
+    public string Text { get; set; } = "";
+
+    [Parameter]
+    public EventCallback<string> TextChanged { get; set; }
+
+    /// <summary>Gets a name that is long enough, or an empty text when the field is cleared.</summary>
+    [Parameter]
+    public EventCallback<string> OnSearch { get; set; }
+
+    public void Dispose()
+    {
+        _typing?.Cancel();
+        _typing?.Dispose();
+        _typing = null;
+    }
+
+    private async Task OnInputAsync(ChangeEventArgs args)
+    {
+        Dispose();
+        _typing = new CancellationTokenSource();
+        var token = _typing.Token;
+
+        _hint = "";
+        await TextChanged.InvokeAsync(args.Value?.ToString() ?? "");
+        await Task.Delay(TypingPauseMs, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+
+        if (!token.IsCancellationRequested)
+        {
+            await SearchAsync();
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        Dispose();
+        // Somebody who is still typing does not need the reminder yet.
+        _hint = Text.Trim().Length < MinLength ? $"Type at least {MinLength} letters." : "";
+        await SearchAsync();
+    }
+
+    private Task SearchAsync()
+    {
+        var query = Text.Trim();
+        return query.Length is 0 or >= MinLength ? OnSearch.InvokeAsync(query) : Task.CompletedTask;
+    }
+}

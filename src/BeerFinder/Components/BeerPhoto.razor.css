@@ -1,0 +1,14 @@
+.photo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  padding: 16px;
+  background: radial-gradient(circle, #fffaf0, var(--paper));
+}
+
+.photo img {
+  max-width: 100%;
+  object-fit: contain;
+}

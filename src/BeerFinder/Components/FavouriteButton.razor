@@ -1,0 +1,20 @@
+@implements IDisposable
+@inject Favourites Favourites
+
+<button class="button button--favourite @(IsFavourite ? "button--active" : "")"
+        type="button"
+        @onclick="() => Favourites.Toggle(Beer.Id)">
+    @(IsFavourite ? "Remove favourite" : "Add to favourites")
+    <span class="visually-hidden">: @Beer.Name</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Beer Beer { get; set; }
+
+    private bool IsFavourite => Favourites.Contains(Beer.Id);
+
+    protected override void OnInitialized() => Favourites.Changed += StateHasChanged;
+
+    public void Dispose() => Favourites.Changed -= StateHasChanged;
+}

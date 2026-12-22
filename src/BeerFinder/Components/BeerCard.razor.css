@@ -1,0 +1,79 @@
+.beer {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: border-color 0.15s;
+}
+
+.beer:hover {
+  border-color: var(--amber);
+}
+
+.beer__content {
+  display: flex;
+  flex-grow: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.beer__name button {
+  font: 400 26px / 1.1 var(--heading);
+  letter-spacing: 0.5px;
+  text-align: left;
+  color: var(--foam);
+  overflow-wrap: anywhere;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.beer__name button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.beer__name button:hover {
+  color: var(--amber);
+}
+
+.beer__name button:focus-visible {
+  outline: none;
+}
+
+.beer__name button:focus-visible::after {
+  outline: 3px solid var(--amber-light);
+  outline-offset: -3px;
+}
+
+.beer__description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.beer__tagline {
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+.beer ::deep .button {
+  position: relative;
+  margin-top: auto;
+}

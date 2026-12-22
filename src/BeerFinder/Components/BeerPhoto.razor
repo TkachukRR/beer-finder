@@ -1,0 +1,22 @@
+<div class="photo">
+    <img src="@Source"
+         alt=""
+         width="@Width"
+         height="@(Width * 3)"
+         loading="lazy"
+         @onerror="() => _isBroken = true" />
+</div>
+
+@code {
+    private const string NoPhoto = "images/bottle.webp";
+
+    private bool _isBroken;
+
+    private string Source => _isBroken ? NoPhoto : BeerApi.GetPhotoUrl(Beer) ?? NoPhoto;
+
+    [Parameter, EditorRequired]
+    public required Beer Beer { get; set; }
+
+    [Parameter]
+    public int Width { get; set; } = 60;
+}

@@ -1,0 +1,54 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The browser keeps the focus inside, closes the dialog on Escape and gives the focus back.
+   A click that reaches the dialog itself is outside of the panel. *@
+<dialog class="dialog" aria-labelledby="dialog-title" @ref="_dialog" @onclick="CloseAsync" @onclose="OnClosed">
+    <div class="dialog__panel" @onclick:stopPropagation>
+        <h2 class="dialog__title" id="dialog-title">@Title</h2>
+        <button class="dialog__close" type="button" aria-label="Close" @ref="_closeButton" @onclick="CloseAsync"></button>
+        @ChildContent
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialog;
+    private ElementReference _closeButton;
+    private IJSObjectReference? _module;
+
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    [Parameter, EditorRequired]
+    public required RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    public ValueTask FocusCloseButtonAsync() => _closeButton.FocusAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.DisposeAsync();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Dialog.razor.js");
+            await _module.InvokeVoidAsync("open", _dialog);
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("close", _dialog);
+        }
+    }
+}

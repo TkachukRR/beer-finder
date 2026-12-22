@@ -1,0 +1,65 @@
+@inject IBeerApi Api
+@inject Favourites Favourites
+@inject ILogger<FavouritesDialog> Logger
+
+<Dialog Title="Favourites" OnClosed="OnClosed" @ref="_dialog">
+    @if (_message is not null)
+    {
+        <p>@_message</p>
+    }
+    else
+    {
+        <ul class="favourites">
+            @foreach (var beer in _beers)
+            {
+                <li class="favourites__item" @key="beer.Id">
+                    <span>@beer.Name</span>
+                    <button class="button button--quiet" type="button" @onclick="() => RemoveAsync(beer)">
+                        Remove<span class="visually-hidden"> @beer.Name</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</Dialog>
+
+@code {
+    private const string Empty = "No favourites yet. Add a beer you like and it will wait for you here.";
+
+    private Dialog? _dialog;
+    private List<Beer> _beers = [];
+    private string? _message = "Pouring…";
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Favourites.Ids.Count == 0)
+        {
+            _message = Empty;
+            return;
+        }
+
+        try
+        {
+            _beers = [.. await Api.GetByIdsAsync(Favourites.Ids)];
+            _message = null;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the favourites.");
+            _message = "Could not load the beers. Check the connection and try again.";
+        }
+    }
+
+    private async Task RemoveAsync(Beer beer)
+    {
+        Favourites.Toggle(beer.Id);
+        _beers.Remove(beer);
+        _message = _beers.Count == 0 ? Empty : null;
+
+        // The pressed button goes away, the focus must not leave the dialog.
+        await _dialog!.FocusCloseButtonAsync();
+    }
+}

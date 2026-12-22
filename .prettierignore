@@ -1,6 +1,0 @@
-# Compiled from styles/*.scss
-styles/main.css
-# Text is wrapped by hand
-*.md
-
-data/beers.json

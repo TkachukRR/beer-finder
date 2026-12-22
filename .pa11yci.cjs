@@ -1,6 +1,6 @@
 // WCAG 2.2 AA with axe-core and HTML_CodeSniffer: the start page, a search and
 // both dialogs. The beers come from PunkAPI or, if it is down, from data/.
-const url = `${process.env.PA11Y_BASE_URL ?? 'http://localhost:8080'}/index.html`;
+const url = `${process.env.PA11Y_BASE_URL ?? 'http://localhost:8080'}/`;
 const beersAreShown = 'wait for element .beer to be visible';
 
 module.exports = {
@@ -31,7 +31,7 @@ module.exports = {
       url: `${url}#details`,
       actions: [
         beersAreShown,
-        'click element [data-open-beer]',
+        'click element .beer__name button',
         'wait for element .details to be visible',
       ],
     },
@@ -39,8 +39,8 @@ module.exports = {
       url: `${url}#favourites`,
       actions: [
         beersAreShown,
-        'click element [data-toggle-favourite]',
-        'click element [data-open-favourites]',
+        'click element .button--favourite',
+        'click element .header__favourites',
         'wait for element .favourites to be visible',
       ],
     },
