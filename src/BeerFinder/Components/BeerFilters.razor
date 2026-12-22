@@ -1,0 +1,60 @@
+<div class="filters" role="group" aria-label="Filters">
+    <label class="filters__field">
+        Strength
+        <select value="@IndexOf(ValueRange.Strengths, Filter.Strength)"
+                @onchange="args => ChangeAsync(Filter with { Strength = Find(ValueRange.Strengths, args) })">
+            @foreach (var (index, range) in ValueRange.Strengths.Index())
+            {
+                <option value="@index">@range.Label</option>
+            }
+        </select>
+    </label>
+    <label class="filters__field">
+        Bitterness
+        <select value="@IndexOf(ValueRange.Bitternesses, Filter.Bitterness)"
+                @onchange="args => ChangeAsync(Filter with { Bitterness = Find(ValueRange.Bitternesses, args) })">
+            @foreach (var (index, range) in ValueRange.Bitternesses.Index())
+            {
+                <option value="@index">@range.Label</option>
+            }
+        </select>
+    </label>
+    <label class="filters__field">
+        Goes with
+        <select value="@Filter.Food"
+                @onchange="args => ChangeAsync(Filter with { Food = args.Value?.ToString() ?? string.Empty })">
+            <option value="">Any food</option>
+            @foreach (var food in _foods)
+            {
+                <option value="@food">@food</option>
+            }
+        </select>
+    </label>
+    @if (Filter != new BeerFilter { Name = Filter.Name })
+    {
+        <button class="button button--quiet" type="button"
+                @onclick="() => ChangeAsync(new BeerFilter { Name = Filter.Name })">
+            Clear filters
+        </button>
+    }
+</div>
+
+@code {
+    // Words that many food pairings have.
+    private static readonly string[] _foods =
+        ["Beef", "Burger", "Cake", "Cheese", "Chicken", "Chocolate", "Curry", "Fish", "Lamb", "Pork", "Salad", "Spicy"];
+
+    [Parameter, EditorRequired]
+    public required BeerFilter Filter { get; set; }
+
+    [Parameter]
+    public EventCallback<BeerFilter> FilterChanged { get; set; }
+
+    private Task ChangeAsync(BeerFilter filter) => FilterChanged.InvokeAsync(filter);
+
+    private static int IndexOf(IReadOnlyList<ValueRange> ranges, ValueRange range) =>
+        ranges.Index().First(item => item.Item == range).Index;
+
+    private static ValueRange Find(IReadOnlyList<ValueRange> ranges, ChangeEventArgs args) =>
+        ranges[int.Parse(args.Value?.ToString() ?? "0")];
+}

@@ -33,7 +33,7 @@ internal sealed class FakeBeerApi : IBeerApi
     public List<(string Request, TaskCompletionSource<IReadOnlyList<Beer>> Answer)> Requests { get; } = [];
 
     public Task<IReadOnlyList<Beer>> SearchAsync(
-        string name, int page, int perPage, CancellationToken cancellationToken = default) => Add($"{name} {page}");
+        BeerFilter filter, int page, int perPage, CancellationToken cancellationToken = default) => Add($"{filter.Name} {page}");
 
     public Task<IReadOnlyList<Beer>> GetByIdsAsync(
         IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) => Add(string.Join(',', ids));

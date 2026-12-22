@@ -1,3 +1,4 @@
+using BeerFinder.Models;
 using BeerFinder.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -19,7 +20,7 @@ public class BeerApiTests
         using var http = new FakeHttp(_ => Task.FromResult(
             """[{ "id": 7, "name": "Punk", "image": "7.png", "first_brewed": "04/2007", "abv": 6, "ibu": 60.5 }]"""));
 
-        var beer = Assert.Single(await CreateApi(http).SearchAsync("punk ipa", 2, 12));
+        var beer = Assert.Single(await CreateApi(http).SearchAsync(Named("punk ipa"), 2, 12));
 
         Assert.Equal(
             "https://punkapi.dev/api/v3/beers?page=2&per_page=12&beer_name=punk%20ipa",
@@ -35,8 +36,8 @@ public class BeerApiTests
         using var http = new FakeHttp(_ => Task.FromResult("[]"));
         var api = CreateApi(http);
 
-        await api.SearchAsync("punk (ipa)*", 1, 12);
-        var beers = await api.SearchAsync(".*[]", 1, 12);
+        await api.SearchAsync(Named("punk (ipa)*"), 1, 12);
+        var beers = await api.SearchAsync(Named(".*[]"), 1, 12);
 
         Assert.EndsWith("beer_name=punk%20ipa", Assert.Single(http.Requests).AbsoluteUri, StringComparison.Ordinal);
         Assert.Empty(beers);
@@ -75,8 +76,8 @@ public class BeerApiTests
         var notices = 0;
         api.SavedDataUsed += () => notices++;
 
-        var found = await api.SearchAsync("PUNK", 1, 12);
-        var secondPage = await api.SearchAsync("punk", 2, 1);
+        var found = await api.SearchAsync(Named("PUNK"), 1, 12);
+        var secondPage = await api.SearchAsync(Named("punk"), 2, 1);
         var byIds = await api.GetByIdsAsync([2]);
         var random = await api.GetRandomAsync(2);
 
@@ -98,10 +99,10 @@ public class BeerApiTests
             isOnline && IsSaved(uri) ? Task.FromResult(Saved) : throw new HttpRequestException("Down"));
         var api = CreateApi(http);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => api.SearchAsync("punk", 1, 12));
+        await Assert.ThrowsAsync<HttpRequestException>(() => api.SearchAsync(Named("punk"), 1, 12));
         isOnline = true;
 
-        Assert.Equal(2, (await api.SearchAsync("punk", 1, 12)).Count);
+        Assert.Equal(2, (await api.SearchAsync(Named("punk"), 1, 12)).Count);
     }
 
     [Fact]
@@ -110,12 +111,50 @@ public class BeerApiTests
         using var http = new FakeHttp(_ => new TaskCompletionSource<string>().Task);
         using var cancellation = new CancellationTokenSource();
 
-        var search = CreateApi(http).SearchAsync("punk", 1, 12, cancellation.Token);
+        var search = CreateApi(http).SearchAsync(Named("punk"), 1, 12, cancellation.Token);
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => search);
         Assert.Single(http.Requests);
     }
+
+    [Fact]
+    public async Task Filters_are_sent_to_the_service()
+    {
+        using var http = new FakeHttp(_ => Task.FromResult("[]"));
+
+        await CreateApi(http).SearchAsync(Filter, 1, 12);
+
+        Assert.Equal(
+            "?page=1&per_page=12&food=Curry&abv_gt=4.99&abv_lt=7.01&ibu_lt=30",
+            Assert.Single(http.Requests).Query);
+    }
+
+    [Fact]
+    public async Task Filters_work_on_the_saved_catalogue()
+    {
+        const string beers = """
+            [
+              { "id": 1, "name": "Fits", "abv": 5, "ibu": 20, "food_pairing": ["Red curry"] },
+              { "id": 2, "name": "Too strong", "abv": 7.1, "ibu": 20, "food_pairing": ["Curry"] },
+              { "id": 3, "name": "Unknown bitterness", "abv": 5, "ibu": null, "food_pairing": ["Curry"] },
+              { "id": 4, "name": "Other food", "abv": 5, "ibu": 20, "food_pairing": ["Cheese"] }
+            ]
+            """;
+        using var http = new FakeHttp(uri =>
+            IsSaved(uri) ? Task.FromResult(beers) : throw new HttpRequestException("Down"));
+
+        Assert.Equal("Fits", Assert.Single(await CreateApi(http).SearchAsync(Filter, 1, 12)).Name);
+    }
+
+    private static BeerFilter Filter => new()
+    {
+        Food = "Curry",
+        Strength = ValueRange.Strengths[2],
+        Bitterness = ValueRange.Bitternesses[1],
+    };
+
+    private static BeerFilter Named(string name) => new() { Name = name };
 
     private static bool IsSaved(Uri uri) => uri.AbsolutePath == "/data/beers.json";
 
