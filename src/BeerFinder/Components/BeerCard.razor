@@ -1,0 +1,29 @@
+<li class="beer">
+    <BeerPhoto Beer="Beer" />
+    <div class="beer__content">
+        <h3 class="beer__name">
+            <button type="button" @onclick="OnOpened">@Beer.Name</button>
+        </h3>
+        @if (!string.IsNullOrEmpty(Beer.Tagline))
+        {
+            <p class="beer__tagline">@Beer.Tagline</p>
+        }
+        <dl class="facts">
+            <BeerFact Label="ABV" Value="@(Beer.Abv is { } abv ? $"{abv}%" : null)" />
+            <BeerFact Label="IBU" Value="@Beer.Ibu?.ToString()" />
+        </dl>
+        @if (!string.IsNullOrEmpty(Beer.Description))
+        {
+            <p class="beer__description">@Beer.Description</p>
+        }
+        <FavouriteButton Beer="Beer" />
+    </div>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Beer Beer { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpened { get; set; }
+}

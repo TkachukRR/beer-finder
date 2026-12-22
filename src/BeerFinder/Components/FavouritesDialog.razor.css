@@ -1,0 +1,12 @@
+.favourites__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.favourites__item span:first-child {
+  overflow-wrap: anywhere;
+}

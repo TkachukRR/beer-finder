@@ -1,8 +1,16 @@
-node_modules/
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+TestResults/
+
+# Output of the publish and audit steps
 _site/
 .local/
 .lighthouseci/
-.DS_Store
 
 # Written by the gitleaks step in CI
 results.sarif

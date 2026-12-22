@@ -1,0 +1,16 @@
+@if (!string.IsNullOrEmpty(Value))
+{
+    <div class="fact">
+        <dt>@Label</dt>
+        <dd>@Value</dd>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    /// <summary>A beer can miss a value, the fact is left out then.</summary>
+    [Parameter]
+    public string? Value { get; set; }
+}

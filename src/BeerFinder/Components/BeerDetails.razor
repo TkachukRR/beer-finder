@@ -1,0 +1,35 @@
+<article class="details">
+    <BeerPhoto Beer="Beer" Width="100" />
+    <div class="details__content">
+        @if (!string.IsNullOrEmpty(Beer.Tagline))
+        {
+            <p class="details__tagline">@Beer.Tagline</p>
+        }
+        <dl class="facts">
+            <BeerFact Label="ABV" Value="@(Beer.Abv is { } abv ? $"{abv}%" : null)" />
+            <BeerFact Label="IBU" Value="@Beer.Ibu?.ToString()" />
+            <BeerFact Label="EBC" Value="@Beer.Ebc?.ToString()" />
+            <BeerFact Label="First brewed" Value="@Beer.FirstBrewed" />
+        </dl>
+        @if (!string.IsNullOrEmpty(Beer.Description))
+        {
+            <p>@Beer.Description</p>
+        }
+        @if (Beer.FoodPairing.Count > 0)
+        {
+            <h3 class="details__subtitle">Goes well with</h3>
+            <ul class="details__food">
+                @foreach (var food in Beer.FoodPairing)
+                {
+                    <li>@food</li>
+                }
+            </ul>
+        }
+        <FavouriteButton Beer="Beer" />
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Beer Beer { get; set; }
+}

@@ -1,0 +1,134 @@
+@implements IDisposable
+@inject IBeerApi Api
+@inject Catalogue Catalogue
+@inject Favourites Favourites
+@inject SearchHistory History
+
+<header class="header" id="top">
+    <div class="header__inner">
+        <h1 class="header__title">Beer <span>Finder</span></h1>
+        <SearchBox @bind-Text="_text" OnSearch="SearchAsync" />
+        <button class="button button--quiet header__favourites" type="button" @onclick="() => _areFavouritesOpen = true">
+            Favourites <span class="header__count">@Favourites.Ids.Count</span>
+        </button>
+    </div>
+</header>
+
+<p class="notice" role="status">
+    @if (_isSavedData)
+    {
+        <text>The beer service is not available. Showing saved data without photos and descriptions.</text>
+    }
+</p>
+
+<main class="main">
+    @if (History.Queries.Count > 0)
+    {
+        <RecentSearches Queries="History.Queries" OnSelected="SearchAgainAsync" />
+    }
+
+    <h2 class="main__title" aria-live="polite">@Title</h2>
+
+    <ul class="beers" aria-busy="@(IsBusy ? "true" : "false")">
+        @foreach (var beer in Catalogue.Beers)
+        {
+            <BeerCard @key="beer.Id" Beer="beer" OnOpened="() => _openBeer = beer" />
+        }
+    </ul>
+
+    <p class="main__message" role="status">@Message</p>
+
+    @if (Catalogue.HasMore)
+    {
+        <button class="button main__more" type="button" disabled="@IsBusy" @onclick="Catalogue.LoadMoreAsync">
+            Load more
+        </button>
+    }
+</main>
+
+<footer class="footer">
+    <p>Let's find the best beer. Drink responsibly.</p>
+    <p>
+        Data: <a href="https://github.com/alxiw/punkapi">PunkAPI v3</a>. Code:
+        <a href="https://github.com/TkachukRR/beer-finder">GitHub</a>.
+    </p>
+</footer>
+
+<div class="to-top"><a href="#top">Back to top</a></div>
+
+@if (_openBeer is not null)
+{
+    <Dialog Title="@_openBeer.Name" OnClosed="() => _openBeer = null">
+        <BeerDetails Beer="_openBeer" />
+    </Dialog>
+}
+
+@if (_areFavouritesOpen)
+{
+    <FavouritesDialog OnClosed="() => _areFavouritesOpen = false" />
+}
+
+@code {
+    private string _text = "";
+    private bool _isSavedData;
+    private bool _areFavouritesOpen;
+    private Beer? _openBeer;
+
+    private bool IsBusy => Catalogue.Status == CatalogueStatus.Loading || Catalogue.IsLoadingMore;
+
+    private string Title => Catalogue.ShownQuery.Length > 0
+        ? $"Results for “{Catalogue.ShownQuery}”"
+        : "Fresh from the tap";
+
+    private string Message => Catalogue switch
+    {
+        { Status: CatalogueStatus.Failed } => "Could not load the beers. Check the connection and try again.",
+        { Beers.Count: > 0 } => "",
+        { Status: CatalogueStatus.Loading } => "Pouring…",
+        _ => "No beer found. Try a shorter name.",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Api.SavedDataUsed += ShowNotice;
+        Catalogue.Changed += StateHasChanged;
+        Favourites.Changed += StateHasChanged;
+        await Catalogue.ShowRandomAsync();
+    }
+
+    public void Dispose()
+    {
+        Api.SavedDataUsed -= ShowNotice;
+        Catalogue.Changed -= StateHasChanged;
+        Favourites.Changed -= StateHasChanged;
+    }
+
+    private void ShowNotice()
+    {
+        _isSavedData = true;
+        StateHasChanged();
+    }
+
+    /// <param name="query">Empty when the field is cleared.</param>
+    private async Task SearchAsync(string query)
+    {
+        // Enter right after the search has already started by itself.
+        if (query == Catalogue.Query && Catalogue.Status != CatalogueStatus.Failed)
+        {
+            return;
+        }
+
+        await Catalogue.SearchAsync(query);
+
+        if (query.Length > 0 && Catalogue.ShownQuery == query && Catalogue.Beers.Count > 0)
+        {
+            History.Add(query);
+        }
+    }
+
+    private Task SearchAgainAsync(string query)
+    {
+        _text = query;
+        return SearchAsync(query);
+    }
+}

@@ -1,0 +1,19 @@
+.history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.history__title {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-soft);
+}
+
+.history__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
