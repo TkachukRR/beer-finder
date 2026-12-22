@@ -5,6 +5,7 @@ export const SEARCH_FORM_ICON = '&#128269';
 export const SEARCH_VALID_LENGTH = 3;
 export const SEARCHES_LENGTH = 5;
 export const ERROR_MSG = 'No beer found.';
+export const LOAD_ERROR_MSG = 'Could not load the beers. Check the connection and try again.';
 export const SAVED_DATA_MSG =
   'The beer service is not available. Showing saved data without photos and descriptions.';
 export const NAVI_BTN_NEXT_NAME = 'load more';
