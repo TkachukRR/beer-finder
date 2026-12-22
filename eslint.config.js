@@ -15,4 +15,8 @@ export default [
     files: ['index.js', 'scripts/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
+  {
+    files: ['tests/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
 ];

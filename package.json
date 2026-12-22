@@ -9,6 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "build:css": "sass --no-source-map styles/main.scss styles/main.css",
+    "test": "node --test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -17,6 +19,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "sass": "^2.3.0"
   }
 }

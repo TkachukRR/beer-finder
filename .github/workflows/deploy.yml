@@ -32,7 +32,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir _site
-          cp -r index.html index.js scripts styles images _site/
+          cp -r index.html index.js scripts styles images data _site/
 
       - uses: actions/upload-pages-artifact@v5
         with:
