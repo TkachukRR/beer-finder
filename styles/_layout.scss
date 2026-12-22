@@ -173,11 +173,17 @@
   .header__inner {
     flex-wrap: wrap;
     justify-content: space-between;
+    gap: 12px;
     padding: 12px 16px;
   }
 
   .header__title {
-    font-size: 34px;
+    font-size: 32px;
+    letter-spacing: 1px;
+  }
+
+  .header__favourites {
+    padding: 8px 12px;
   }
 
   .search {
