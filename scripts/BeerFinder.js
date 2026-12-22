@@ -6,6 +6,7 @@ import {
   SEARCH_VALID_LENGTH,
   SAVED_DATA_MSG,
   ERROR_MSG,
+  LOAD_ERROR_MSG,
   NAVI_BTN_NEXT_NAME,
   PRODUCT_PER_PAGE,
   PRODUCT_PER_RANDOM,
@@ -14,6 +15,7 @@ import {
   FOOTER_SLOGAN,
 } from './constants.js';
 import { BeerApi } from './beerApi.js';
+import { escapeHtml } from './html.js';
 import { Modal } from './Modal.js';
 import { getLocalStorage, setLocalStorage } from './localStorage.js';
 
@@ -22,6 +24,8 @@ export class BeerFinder {
   #api = new BeerApi({ onSavedData: () => this.showSavedDataNotice() });
   #lastSearches = [];
   #pageNumber = 1;
+  #query = '';
+  #searchNumber = 0;
   #favoriteIDs = [];
 
   constructor(tagID) {
@@ -54,7 +58,7 @@ export class BeerFinder {
 
         this.controlNaviTopBtnVisibility();
       })
-      .catch((error) => console.error(error));
+      .catch((error) => this.showLoadError(error));
 
     this.addMainListeners();
 
@@ -112,8 +116,10 @@ export class BeerFinder {
     const favouritesBtn = this.#appTag.querySelector('.button__favourites');
 
     searchForm.addEventListener('input', onInputChangeDebounced.bind(this));
-    searchForm.addEventListener('click', this.onSearchButton.bind(this));
+    searchForm.addEventListener('submit', this.onSearchSubmit.bind(this));
     lastSearches.addEventListener('click', this.onLastSearchesButton.bind(this));
+    // An error of an image does not bubble, so it is caught on the way down.
+    this.#appTag.addEventListener('error', this.onImageError, true);
     favouritesBtn.addEventListener('click', this.onFavouritesBtn.bind(this));
   }
 
@@ -172,7 +178,7 @@ export class BeerFinder {
       .map(
         (item) => `
       <li class="searches__item">
-        <button type="button" class="btn searches__button">${item}</button>
+        <button type="button" class="btn searches__button">${escapeHtml(item)}</button>
       </li>`,
       )
       .join('');
@@ -209,14 +215,14 @@ export class BeerFinder {
       <li class="product__item">
         <img class="product__image" src="${
           hasImageUrl(prod) ? './images/bottle.png' : prod.image_url
-        } " alt="${prod.name}" width="50px"/>
+        } " alt="" width="50px"/>
         <div class="product__content">
           <h3 class="product__title">
-            ${prod.name}
-            ${prod.tagline && `- <span class="product__tagline">${prod.tagline}</span>`}
+            ${escapeHtml(prod.name)}
+            ${prod.tagline && `- <span class="product__tagline">${escapeHtml(prod.tagline)}</span>`}
           </h3>
-          <p class="product__brewed">First brewed: ${prod.first_brewed}</p>
-          <p class="product__desc"> ${prod.description}</p>
+          <p class="product__brewed">First brewed: ${escapeHtml(prod.first_brewed)}</p>
+          <p class="product__desc">${escapeHtml(prod.description)}</p>
           ${this.makeAddOrRemoveBtn(prod.id)}
         </div>
       </li>`,
@@ -249,21 +255,21 @@ export class BeerFinder {
       <div class="sproduct">
         <img class="sproduct__image" src="${
           prod.image_url === null ? './images/bottle.png' : prod.image_url
-        } " alt="${prod.name}" width="50px"/>
+        } " alt="" width="50px"/>
         <div class="sproduct__content">
           <h3 class="sproduct__title">
-            ${prod.name}
-            ${prod.tagline && `- <span class="sproduct__tagline">${prod.tagline}</span>`}
+            ${escapeHtml(prod.name)}
+            ${prod.tagline && `- <span class="sproduct__tagline">${escapeHtml(prod.tagline)}</span>`}
           </h3>
-          <p class="sproduct__brewed">First brewed: ${prod.first_brewed}</p>
+          <p class="sproduct__brewed">First brewed: ${escapeHtml(prod.first_brewed)}</p>
           <p class="sproduct__abv">Alcohol by volume: ${prod.abv}%</p>
           <div class="sproduct__pairing">
             <p>Food pairing:</p> 
             <ul>
-            ${prod.food_pairing.map((elem) => `<li>${elem}</li>`).join('')}
+            ${prod.food_pairing.map((elem) => `<li>${escapeHtml(elem)}</li>`).join('')}
             </ul>
           </div>
-          <p class="sproduct__desc"> ${prod.description}</p>
+          <p class="sproduct__desc">${escapeHtml(prod.description)}</p>
           ${this.makeAddOrRemoveBtn(prod.id)}
         </div>
       </div>
@@ -275,7 +281,7 @@ export class BeerFinder {
     const items = array
       .map(
         (elem) => `<li class="favourites__item">
-      <h3 class="favourites__name" data-id="${elem.id}">${elem.name}</h3>
+      <h3 class="favourites__name">${escapeHtml(elem.name)}</h3>
       ${this.makeAddOrRemoveBtn(elem.id)}
       </li>`,
       )
@@ -292,59 +298,77 @@ export class BeerFinder {
     `;
   }
 
-  onInputChange(event) {
-    if (event.target.nodeName !== 'INPUT') return;
-    const input = this.#appTag.querySelector('input.search__input');
-    const isInvalid = !this.validationLength(input.value.length);
-
-    if (isInvalid) {
-      input.classList.add('bordered--red');
-      return;
-    }
-    input.classList.remove('bordered--red');
-
-    this.fetchData(input.value)
-      .then((data) => {
-        this.rerenderMainInnerMarkup(data);
-        if (!data.length) {
-          return;
-        }
-
-        this.addLastSearches(input.value);
-        setLocalStorage('searches', this.getLastSearches());
-        this.rerenderSearchList();
-        this.controlNaviTopBtnVisibility();
-      })
-      .catch((error) => console.error(error));
-    this.controlNaviNextBtnVisibility(input.value);
+  onInputChange() {
+    this.searchFromInput();
   }
 
-  onSearchButton(event) {
-    if (event.target.nodeName !== 'BUTTON') return;
+  onSearchSubmit(event) {
     event.preventDefault();
+    this.searchFromInput();
+  }
+
+  searchFromInput() {
     const input = this.#appTag.querySelector('input.search__input');
-    const isInvalid = !this.validationLength(input.value.length);
-    if (isInvalid) {
-      input.classList.add('bordered--red');
-      return;
+    const query = input.value.trim();
+    const isInvalid = !this.validationLength(query.length);
+
+    input.classList.toggle('bordered--red', isInvalid);
+    if (!isInvalid) this.search(query);
+  }
+
+  // Only the latest search may change the page, answers can come in any order.
+  async search(query) {
+    const searchNumber = ++this.#searchNumber;
+
+    try {
+      const products = await this.fetchData(query, 1);
+      if (searchNumber !== this.#searchNumber) return;
+
+      this.#query = query;
+      this.setPageNumber(1);
+      this.rerenderMainInnerMarkup(products);
+      if (!products.length) return;
+
+      this.addLastSearches(query);
+      setLocalStorage('searches', this.getLastSearches());
+      this.rerenderSearchList();
+      this.controlNaviTopBtnVisibility();
+      this.controlNaviNextBtnVisibility(products);
+    } catch (error) {
+      if (searchNumber === this.#searchNumber) this.showLoadError(error);
     }
-    input.classList.remove('bordered--red');
+  }
 
-    this.fetchData(input.value)
-      .then((data) => {
-        this.rerenderMainInnerMarkup(data);
+  async showNextPage() {
+    const searchNumber = this.#searchNumber;
+    const nextPageNumber = this.getPageNumber() + 1;
+    const button = this.#appTag.querySelector('.navigation__next');
 
-        if (!data.length) {
-          return;
-        }
+    button.disabled = true;
+    try {
+      const products = await this.fetchData(this.#query, nextPageNumber);
+      if (searchNumber !== this.#searchNumber) return;
 
-        this.addLastSearches(input.value);
-        setLocalStorage('searches', this.getLastSearches());
-        this.rerenderSearchList();
-        this.controlNaviTopBtnVisibility();
-      })
-      .catch((error) => console.error(error));
-    this.controlNaviNextBtnVisibility(input.value);
+      this.setPageNumber(nextPageNumber);
+      this.insertProductItems(products);
+      this.controlNaviNextBtnVisibility(products);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  showLoadError(error) {
+    console.error(error);
+    this.#appTag.querySelector('.main').innerHTML =
+      `<p class="error__products">${LOAD_ERROR_MSG}</p>`;
+  }
+
+  onImageError(event) {
+    const image = event.target;
+    if (image.nodeName !== 'IMG' || image.src.endsWith('/bottle.png')) return;
+    image.src = './images/bottle.png';
   }
 
   onNaviNextBtn(event) {
@@ -353,20 +377,9 @@ export class BeerFinder {
     const productListTitle = this.#appTag.querySelector('.products__title').textContent;
 
     switch (productListTitle) {
-      case 'Searching result:': {
-        const nextPageNumber = this.getPageNumber() + 1;
-        const input = this.#appTag.querySelector('input.search__input');
-
-        this.setPageNumber(nextPageNumber);
-        this.fetchData(input.value)
-          .then((data) => {
-            this.insertProductItems(data);
-          })
-          .catch((error) => console.error(error));
-
-        this.controlNaviNextBtnVisibility(input.value);
+      case 'Searching result:':
+        this.showNextPage();
         break;
-      }
 
       case 'Random products:':
         this.insertRandomProductItems(PRODUCT_PER_RANDOM);
@@ -381,53 +394,30 @@ export class BeerFinder {
     this.scrollToElement(firstProduct);
   }
 
-  onFavouritesBtn() {
+  async onFavouritesBtn() {
     if (!this.getFavouriteIDs().length) return;
 
-    const modalWindow = new Modal();
+    const modalWindow = new Modal('Favourites');
     modalWindow.show();
 
-    const ids = this.getFavouriteIDs();
+    try {
+      const products = await this.#api.getByIds(this.getFavouriteIDs());
+      const content = modalWindow.setContent(this.makeFavouritesMarkup(products));
 
-    this.#api
-      .getByIds(ids)
-      .then((data) => {
-        const showModalWithFavourites = () =>
-          modalWindow.setContent(this.makeFavouritesMarkup(data));
-
-        showModalWithFavourites();
-
-        const favourites = document.querySelector('.favourites__list');
-        const modalClose = document.querySelector('.modal__close');
-        const backdrop = document.querySelector('.backdrop');
-
-        favourites.addEventListener('click', this.onFavouritesRemoveBtn.bind(this));
-        modalClose.addEventListener('click', this.onModalClose);
-        backdrop.addEventListener('click', this.onModalActiveBackdrop);
-      })
-      .catch((error) => console.error(error));
+      content
+        .querySelector('.favourites__list')
+        .addEventListener('click', (event) => this.onFavouritesRemoveBtn(event, modalWindow));
+    } catch (error) {
+      console.error(error);
+      modalWindow.setContent(LOAD_ERROR_MSG);
+    }
   }
 
   onLastSearchesButton(event) {
     if (event.target.nodeName !== 'BUTTON') return;
 
-    const input = this.#appTag.querySelector('.search__input');
-
-    input.value = event.target.textContent;
-
-    this.fetchData(input.value)
-      .then((data) => {
-        this.rerenderMainInnerMarkup(data);
-        if (!data.length) {
-          return;
-        }
-
-        this.addLastSearches(input.value);
-        this.rerenderSearchList();
-        this.controlNaviTopBtnVisibility();
-      })
-      .catch((error) => console.error(error));
-    this.controlNaviNextBtnVisibility(input.value);
+    this.#appTag.querySelector('.search__input').value = event.target.textContent;
+    this.searchFromInput();
   }
 
   onAddOrRemoveToFavouritesBtn(event) {
@@ -471,47 +461,35 @@ export class BeerFinder {
     this.changeBtnStatus();
   }
 
-  onFavouritesRemoveBtn(event) {
-    const currentID = event.target.dataset.id;
-    this.changeBtnStatus(currentID);
+  onFavouritesRemoveBtn(event, modalWindow) {
+    if (event.target.nodeName !== 'BUTTON') return;
+
     this.onRemoveBtn(event);
-    event.target.parentNode.remove();
+    event.target.closest('.favourites__item').remove();
     if (!this.getFavouriteIDsQuantity()) {
-      this.onModalClose();
+      modalWindow.close();
     }
   }
 
-  onProductsItem(event) {
-    const onAddRemoveBtnClick = event.target.hasAttribute('data-id');
-    const isClosestProductItem = event.target.closest('.product__item');
+  async onProductsItem(event) {
+    const item = event.target.closest('.product__item');
+    const productID = item?.querySelector('[data-id]').dataset.id;
+    if (!item || event.target.hasAttribute('data-id')) return;
 
-    if (onAddRemoveBtnClick || !isClosestProductItem) {
-      return;
-    }
-
-    const productID = this.getProductCardId(event);
-
-    const modalWindow = new Modal();
+    const modalWindow = new Modal('Product information');
     modalWindow.show();
 
-    this.#api
-      .getByIds([productID])
-      .then((data) => {
-        const showModalWithSingleProduct = () =>
-          modalWindow.setContent(this.makeProductCardMarkup(...data));
+    try {
+      const [product] = await this.#api.getByIds([productID]);
+      const content = modalWindow.setContent(this.makeProductCardMarkup(product));
 
-        showModalWithSingleProduct();
-        const modalClose = document.querySelector('.modal__close');
-        const backdrop = document.querySelector('.backdrop');
-        const singleProduct = document.querySelector('.sproduct__content');
-        const addRemoveBtn = singleProduct.querySelector('[class*="product__button"]');
-
-        modalClose.addEventListener('click', this.onModalClose);
-        document.addEventListener('keydown', this.onModalActiveEscape);
-        backdrop.addEventListener('click', this.onModalActiveBackdrop);
-        addRemoveBtn.addEventListener('click', this.onSingleProductAddRemoveBtn.bind(this));
-      })
-      .catch((error) => console.error(error));
+      content
+        .querySelector('[data-id]')
+        .addEventListener('click', this.onSingleProductAddRemoveBtn.bind(this));
+    } catch (error) {
+      console.error(error);
+      modalWindow.setContent(LOAD_ERROR_MSG);
+    }
   }
 
   onSingleProductAddRemoveBtn(event) {
@@ -521,21 +499,7 @@ export class BeerFinder {
     this.changeBtnStatus(productID);
   }
 
-  onModalClose() {
-    document.querySelector('.backdrop').remove();
-  }
-
-  onModalActiveEscape(event) {
-    if (event.code !== 'Escape') return;
-    document.querySelector('.backdrop').remove();
-  }
-
-  onModalActiveBackdrop(event) {
-    if (event.currentTarget !== event.target) return;
-    document.querySelector('.backdrop').remove();
-  }
-
-  fetchData(param, pageNumber = this.#pageNumber) {
+  fetchData(param, pageNumber) {
     return this.#api.search(param, pageNumber, PRODUCT_PER_PAGE);
   }
 
@@ -611,25 +575,18 @@ export class BeerFinder {
   controlNaviTopBtnVisibility() {
     const naviTopBtn = this.#appTag.querySelector('.navigation__top');
     const firstProduct = this.#appTag.querySelector('.product__item');
+    if (!naviTopBtn || !firstProduct) return;
 
     this.isElemInViewport(firstProduct, true)
       ? naviTopBtn.classList.add('hidden')
       : naviTopBtn.classList.remove('hidden');
   }
 
-  controlNaviNextBtnVisibility(searchParam) {
-    const nextPage = this.#pageNumber + 1;
-    this.fetchData(searchParam, nextPage)
-      .then((data) => {
-        const isNextProducts = data.length !== 0;
-        const hideLoadMore = () =>
-          this.#appTag.querySelector('.navigation__next').classList.add('hidden');
-
-        if (!isNextProducts) {
-          hideLoadMore();
-        }
-      })
-      .catch((error) => console.error(error));
+  // A page that is not full is the last one.
+  controlNaviNextBtnVisibility(products) {
+    this.#appTag
+      .querySelector('.navigation__next')
+      .classList.toggle('hidden', products.length < PRODUCT_PER_PAGE);
   }
 
   switchToAddBtn(element = event.target) {
@@ -645,24 +602,6 @@ export class BeerFinder {
   setNewQuantityOnFavouritesBtn() {
     const favouritesQuantity = this.#appTag.querySelector('.button__favourites').firstElementChild;
     favouritesQuantity.textContent = this.getFavouriteIDsQuantity();
-  }
-
-  getProductCardId(event) {
-    if (event.target.classList.contains('product__tagline')) {
-      return event.target.parentNode.parentNode.querySelector('[class*="product__button"]').dataset
-        .id;
-    }
-
-    if (event.target.classList.contains('product__item')) {
-      return event.target.querySelector('[class*="product__button"]').dataset.id;
-    }
-
-    if (
-      !event.target.classList.contains('product__item') &&
-      !event.target.classList.contains('product__tagline')
-    ) {
-      return event.target.parentNode.querySelector('[class*="product__button"]').dataset.id;
-    }
   }
 
   changeBtnStatus(ID = event.target.dataset.id) {

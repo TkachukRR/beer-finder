@@ -1,48 +1,41 @@
+// A dialog on top of the page. The browser keeps the focus inside, closes it
+// on Escape and returns the focus afterwards.
 export class Modal {
-  constructor(innerMarkup) {
-    this.addToPageEnd(innerMarkup);
-  }
+  #dialog;
 
-  makeMarkup(innerMarkup = '') {
-    return `
-        <div class="backdrop hidden">
-          <div class="modal">
-          <button class="modal__close"></button>
-          <div class="modal__content">
-          ${innerMarkup}
-          </div>
-          </div>
-        </div>
-          `;
-  }
+  constructor(label) {
+    this.#dialog = document.createElement('dialog');
+    this.#dialog.className = 'backdrop';
+    this.#dialog.setAttribute('aria-label', label);
+    this.#dialog.innerHTML = `
+      <div class="modal">
+        <button type="button" class="modal__close" aria-label="Close"></button>
+        <div class="modal__content">Loading…</div>
+      </div>`;
 
-  addToPageEnd(innerMarkup) {
-    const modal = this.makeMarkup(innerMarkup);
-    document.querySelector('#beerFinder').insertAdjacentHTML('beforeend', modal);
+    this.#dialog.addEventListener('click', (event) => {
+      const isOutside = event.target === this.#dialog;
+      if (isOutside || event.target.closest('.modal__close')) this.close();
+    });
+    this.#dialog.addEventListener('close', () => {
+      document.body.style.overflow = '';
+      this.#dialog.remove();
+    });
   }
 
   show() {
-    const page = document.querySelector('body');
-    const modal = document.querySelector('.modal');
-    const closeBtn = document.querySelector('.modal__close');
-
-    page.style.overflow = 'hidden';
-    modal.parentNode.classList.remove('hidden');
-    closeBtn.addEventListener('click', this.hide.bind(this));
+    document.querySelector('#beerFinder').append(this.#dialog);
+    document.body.style.overflow = 'hidden';
+    this.#dialog.showModal();
   }
 
-  hide() {
-    const page = document.querySelector('body');
-    const modal = document.querySelector('.modal');
-    const closeBtn = document.querySelector('.modal__close');
-
-    page.style.overflow = 'auto';
-    modal.parentNode.classList.add('hidden');
-    closeBtn.removeEventListener('click', this.hide.bind(this));
+  close() {
+    this.#dialog.close();
   }
 
   setContent(content) {
-    const modalContent = document.querySelector('.modal__content');
-    modalContent.innerHTML = content;
+    const element = this.#dialog.querySelector('.modal__content');
+    element.innerHTML = content;
+    return element;
   }
 }
