@@ -20,6 +20,10 @@ updates:
       interval: monthly
     commit-message:
       prefix: build
+    ignore:
+      # They follow the .NET version of the app, which is raised by hand.
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types: ['version-update:semver-major']
     groups:
       packages:
         patterns:
