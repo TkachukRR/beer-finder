@@ -154,7 +154,7 @@ export class BeerFinder {
   makeFavouritesButtonMarkup(btnName) {
     return `
       <button type="button" class="btn button__favourites">
-        Favourites
+        ${btnName}
         <span class="quantity">${this.getFavouriteIDsQuantity()}</span>
       </button>`;
   }
@@ -371,7 +371,7 @@ export class BeerFinder {
       this.#appTag.querySelector(".products__title").textContent;
 
     switch (productListTitle) {
-      case "Searching result:":
+      case "Searching result:": {
         const nextPageNumber = this.getPageNumber() + 1;
         const input = this.#appTag.querySelector("input.search__input");
 
@@ -384,6 +384,7 @@ export class BeerFinder {
 
         this.controlNaviNextBtnVisibility(input.value);
         break;
+      }
 
       case "Random products:":
         this.insertRandomProductItems(PRODUCT_PER_PAGE + 1);
@@ -598,8 +599,7 @@ export class BeerFinder {
   addLastSearches(lastSearch) {
     const processedLastSearch = lastSearch.trim().toLowerCase();
 
-    let filteredArray = [];
-    filteredArray = this.getLastSearches().filter(
+    const filteredArray = this.getLastSearches().filter(
       (elem) => elem !== processedLastSearch
     );
     this.#lastSearches = [...filteredArray, processedLastSearch];
@@ -670,7 +670,6 @@ export class BeerFinder {
     this.fetchData(searchParam, nextPage)
       .then((data) => {
         const isNextProducts = data.length !== 0;
-        const loadMoreBtn = this.#appTag.querySelector(".navigation__next");
         const hideLoadMore = () =>
           this.#appTag
             .querySelector(".navigation__next")
