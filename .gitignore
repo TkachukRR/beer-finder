@@ -1,0 +1,6 @@
+node_modules/
+_site/
+.DS_Store
+
+# Written by the gitleaks step in CI
+results.sarif

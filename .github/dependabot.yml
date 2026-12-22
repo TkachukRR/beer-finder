@@ -1,0 +1,26 @@
+# Dependabot keeps the workflow actions and the development tools current,
+# monthly and grouped. Its pull requests go to dev like all others.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns:
+          - '*'
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    groups:
+      tools:
+        patterns:
+          - '*'
