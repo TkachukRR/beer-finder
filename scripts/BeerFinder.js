@@ -13,9 +13,9 @@ import {
   NAVI_BTN_TOP_NAME,
   SEARCHES_LENGTH,
   FOOTER_SLOGAN,
-} from "./constants.js";
-import { Modal } from "./Modal.js";
-import { getLocalStorage, setLocalStorage } from "./localStorage.js";
+} from './constants.js';
+import { Modal } from './Modal.js';
+import { getLocalStorage, setLocalStorage } from './localStorage.js';
 
 export class BeerFinder {
   #appTag;
@@ -25,15 +25,14 @@ export class BeerFinder {
 
   constructor(tagID) {
     this.#appTag = document.querySelector(tagID);
-    const isLocalStorageContainsSearches = getLocalStorage("searches");
-    const isLocalStorageContainsFavoriteIDs = getLocalStorage("favoriteIDs");
-    const setFromLocalStorageSearches = () =>
-      this.setLastSearches(getLocalStorage("searches"));
+    const isLocalStorageContainsSearches = getLocalStorage('searches');
+    const isLocalStorageContainsFavoriteIDs = getLocalStorage('favoriteIDs');
+    const setFromLocalStorageSearches = () => this.setLastSearches(getLocalStorage('searches'));
     const setFromLocalStorageFavouriteIDs = () =>
-      this.setFavouriteIDs(getLocalStorage("favoriteIDs"));
+      this.setFavouriteIDs(getLocalStorage('favoriteIDs'));
     const debouncedSetNaviTopBtnVisibility = this.debounce(
       this.controlNaviTopBtnVisibility.bind(this),
-      100
+      100,
     );
 
     if (isLocalStorageContainsSearches) {
@@ -49,7 +48,7 @@ export class BeerFinder {
 
     this.fetchRandomElement()
       .then((randomElement) => {
-        this.rerenderMainInnerMarkup(randomElement, "Random products:");
+        this.rerenderMainInnerMarkup(randomElement, 'Random products:');
 
         this.controlNaviTopBtnVisibility();
       })
@@ -58,9 +57,9 @@ export class BeerFinder {
     this.insertRandomProductItems(PRODUCT_PER_PAGE);
     this.addMainListeners();
 
-    const tagMain = this.#appTag.querySelector(".main");
+    const tagMain = this.#appTag.querySelector('.main');
 
-    tagMain.addEventListener("scroll", debouncedSetNaviTopBtnVisibility);
+    tagMain.addEventListener('scroll', debouncedSetNaviTopBtnVisibility);
   }
 
   renderApp() {
@@ -68,29 +67,26 @@ export class BeerFinder {
     const mainMarkup = this.makeMainMarkup();
     const footerMarkup = this.makeFooterMarkup();
 
-    this.#appTag.insertAdjacentHTML("beforeend", headerMarkup);
-    this.#appTag.insertAdjacentHTML("beforeend", mainMarkup);
-    this.#appTag.insertAdjacentHTML("beforeend", footerMarkup);
+    this.#appTag.insertAdjacentHTML('beforeend', headerMarkup);
+    this.#appTag.insertAdjacentHTML('beforeend', mainMarkup);
+    this.#appTag.insertAdjacentHTML('beforeend', footerMarkup);
   }
 
   rerenderMainInnerMarkup(products, productsTitle) {
-    const mainTag = this.#appTag.querySelector(".main");
+    const mainTag = this.#appTag.querySelector('.main');
     const productItemsMarkup = this.makeProductItemMarkup(products);
-    const innerMarkup = this.makeProductsMarkup(
-      productItemsMarkup,
-      productsTitle
-    );
+    const innerMarkup = this.makeProductsMarkup(productItemsMarkup, productsTitle);
     mainTag.innerHTML = innerMarkup;
 
     if (!products.length) return;
 
     const navigation = this.makeNavigationMarkup();
 
-    mainTag.insertAdjacentHTML("beforeend", navigation);
+    mainTag.insertAdjacentHTML('beforeend', navigation);
   }
 
   rerenderSearchList() {
-    const searchList = this.#appTag.querySelector(".searches");
+    const searchList = this.#appTag.querySelector('.searches');
     const searchesLength = this.getLastSearches().length;
     const searches = this.getLastSearches();
     const isLengthMoreThanConst = searchesLength > SEARCHES_LENGTH;
@@ -98,7 +94,7 @@ export class BeerFinder {
     if (isLengthMoreThanConst) {
       const slicedSearches = this.getLastSearches().slice(
         searchesLength - SEARCHES_LENGTH,
-        searchesLength
+        searchesLength,
       );
 
       searchList.innerHTML = this.makeLastSearchesItemsMarkup(slicedSearches);
@@ -109,30 +105,24 @@ export class BeerFinder {
   }
 
   addHeaderListeners() {
-    const searchForm = this.#appTag.querySelector(".search");
+    const searchForm = this.#appTag.querySelector('.search');
     const onInputChangeDebounced = this.debounce(this.onInputChange, 250);
-    const lastSearches = this.#appTag.querySelector(".searches");
-    const favouritesBtn = this.#appTag.querySelector(".button__favourites");
+    const lastSearches = this.#appTag.querySelector('.searches');
+    const favouritesBtn = this.#appTag.querySelector('.button__favourites');
 
-    searchForm.addEventListener("input", onInputChangeDebounced.bind(this));
-    searchForm.addEventListener("click", this.onSearchButton.bind(this));
-    lastSearches.addEventListener(
-      "click",
-      this.onLastSearchesButton.bind(this)
-    );
-    favouritesBtn.addEventListener("click", this.onFavouritesBtn.bind(this));
+    searchForm.addEventListener('input', onInputChangeDebounced.bind(this));
+    searchForm.addEventListener('click', this.onSearchButton.bind(this));
+    lastSearches.addEventListener('click', this.onLastSearchesButton.bind(this));
+    favouritesBtn.addEventListener('click', this.onFavouritesBtn.bind(this));
   }
 
   addMainListeners() {
-    const mainTag = this.#appTag.querySelector(".main");
+    const mainTag = this.#appTag.querySelector('.main');
 
-    mainTag.addEventListener("click", this.onNaviNextBtn.bind(this));
-    mainTag.addEventListener("click", this.onNaviTopBtn.bind(this));
-    mainTag.addEventListener(
-      "click",
-      this.onAddOrRemoveToFavouritesBtn.bind(this)
-    );
-    mainTag.addEventListener("click", this.onProductsItem.bind(this));
+    mainTag.addEventListener('click', this.onNaviNextBtn.bind(this));
+    mainTag.addEventListener('click', this.onNaviTopBtn.bind(this));
+    mainTag.addEventListener('click', this.onAddOrRemoveToFavouritesBtn.bind(this));
+    mainTag.addEventListener('click', this.onProductsItem.bind(this));
   }
 
   makeHeaderMarkup() {
@@ -160,9 +150,7 @@ export class BeerFinder {
   }
 
   makeSearchFormMarkup() {
-    const searchesMarkup = this.makeLastSearchesItemsMarkup(
-      this.getLastSearches()
-    );
+    const searchesMarkup = this.makeLastSearchesItemsMarkup(this.getLastSearches());
     return `
     <div>
      <form class="search">
@@ -184,9 +172,9 @@ export class BeerFinder {
         (item) => `
       <li class="searches__item">
         <button type="button" class="btn searches__button">${item}</button>
-      </li>`
+      </li>`,
       )
-      .join("");
+      .join('');
   }
 
   makeMainMarkup(innerMarkup = this.makeProductsMarkup()) {
@@ -197,16 +185,14 @@ export class BeerFinder {
     </main>`;
   }
 
-  makeProductsMarkup(productItemsMarkup, productsTitle = "") {
+  makeProductsMarkup(productItemsMarkup, productsTitle = '') {
     if (!productItemsMarkup) {
       return `<p class="error__products">${ERROR_MSG}</p>`;
     }
 
     return `
     <div class="container">
-      <h2 class="products__title">${
-        productsTitle.length ? productsTitle : "Searching result:"
-      }</h2>
+      <h2 class="products__title">${productsTitle.length ? productsTitle : 'Searching result:'}</h2>
       <ul class="product__list">
         ${productItemsMarkup}
       </ul>
@@ -221,7 +207,7 @@ export class BeerFinder {
         (prod) => `
       <li class="product__item">
         <img class="product__image" src="${
-          hasImageUrl(prod) ? "./images/bottle.png" : prod.image_url
+          hasImageUrl(prod) ? './images/bottle.png' : prod.image_url
         } " alt="${prod.name}" width="50px"/>
         <div class="product__content">
           <h3 class="product__title">
@@ -233,18 +219,16 @@ export class BeerFinder {
           <p class="product__desc"> ${prod.description}</p>
           ${this.makeAddOrRemoveBtn(prod.id)}
         </div>
-      </li>`
+      </li>`,
       )
-      .join("");
+      .join('');
   }
 
   makeAddOrRemoveBtn(id) {
     return `<button type="button" class="btn ${
-      this.isFavouritesIncludesProduct(id)
-        ? "product__button--red"
-        : "product__button"
+      this.isFavouritesIncludesProduct(id) ? 'product__button--red' : 'product__button'
     }" data-id='${id}'>
-    ${this.isFavouritesIncludesProduct(id) ? "Remove" : "Add"}
+    ${this.isFavouritesIncludesProduct(id) ? 'Remove' : 'Add'}
     </button>`;
   }
 
@@ -264,7 +248,7 @@ export class BeerFinder {
       <h2 class="card__title">Product Information:</h2>
       <div class="sproduct">
         <img class="sproduct__image" src="${
-          prod.image_url === null ? "./images/bottle.png" : prod.image_url
+          prod.image_url === null ? './images/bottle.png' : prod.image_url
         } " alt="${prod.name}" width="50px"/>
         <div class="sproduct__content">
           <h3 class="sproduct__title">
@@ -277,7 +261,7 @@ export class BeerFinder {
           <div class="sproduct__pairing">
             <p>Food pairing:</p> 
             <ul>
-            ${prod.food_pairing.map((elem) => `<li>${elem}</li>`).join("")}
+            ${prod.food_pairing.map((elem) => `<li>${elem}</li>`).join('')}
             </ul>
           </div>
           <p class="sproduct__desc"> ${prod.description}</p>
@@ -294,9 +278,9 @@ export class BeerFinder {
         (elem) => `<li class="favourites__item">
       <h3 class="favourites__name" data-id="${elem.id}">${elem.name}</h3>
       ${this.makeAddOrRemoveBtn(elem.id)}
-      </li>`
+      </li>`,
       )
-      .join("");
+      .join('');
     return `
     <h2 class="favourites__title">favourites</h2>
     <ul class="favourites__list">${items}</ul>`;
@@ -310,15 +294,15 @@ export class BeerFinder {
   }
 
   onInputChange(event) {
-    if (event.target.nodeName !== "INPUT") return;
-    const input = this.#appTag.querySelector("input.search__input");
+    if (event.target.nodeName !== 'INPUT') return;
+    const input = this.#appTag.querySelector('input.search__input');
     const isInvalid = !this.validationLength(input.value.length);
 
     if (isInvalid) {
-      input.classList.add("bordered--red");
+      input.classList.add('bordered--red');
       return;
     }
-    input.classList.remove("bordered--red");
+    input.classList.remove('bordered--red');
 
     this.fetchData(input.value)
       .then((data) => {
@@ -328,7 +312,7 @@ export class BeerFinder {
         }
 
         this.addLastSearches(input.value);
-        setLocalStorage("searches", this.getLastSearches());
+        setLocalStorage('searches', this.getLastSearches());
         this.rerenderSearchList();
         this.controlNaviTopBtnVisibility();
       })
@@ -337,15 +321,15 @@ export class BeerFinder {
   }
 
   onSearchButton(event) {
-    if (event.target.nodeName !== "BUTTON") return;
+    if (event.target.nodeName !== 'BUTTON') return;
     event.preventDefault();
-    const input = this.#appTag.querySelector("input.search__input");
+    const input = this.#appTag.querySelector('input.search__input');
     const isInvalid = !this.validationLength(input.value.length);
     if (isInvalid) {
-      input.classList.add("bordered--red");
+      input.classList.add('bordered--red');
       return;
     }
-    input.classList.remove("bordered--red");
+    input.classList.remove('bordered--red');
 
     this.fetchData(input.value)
       .then((data) => {
@@ -356,7 +340,7 @@ export class BeerFinder {
         }
 
         this.addLastSearches(input.value);
-        setLocalStorage("searches", this.getLastSearches());
+        setLocalStorage('searches', this.getLastSearches());
         this.rerenderSearchList();
         this.controlNaviTopBtnVisibility();
       })
@@ -365,15 +349,14 @@ export class BeerFinder {
   }
 
   onNaviNextBtn(event) {
-    if (!event.target.classList.contains("navigation__next")) return;
+    if (!event.target.classList.contains('navigation__next')) return;
 
-    const productListTitle =
-      this.#appTag.querySelector(".products__title").textContent;
+    const productListTitle = this.#appTag.querySelector('.products__title').textContent;
 
     switch (productListTitle) {
-      case "Searching result:": {
+      case 'Searching result:': {
         const nextPageNumber = this.getPageNumber() + 1;
-        const input = this.#appTag.querySelector("input.search__input");
+        const input = this.#appTag.querySelector('input.search__input');
 
         this.setPageNumber(nextPageNumber);
         this.fetchData(input.value)
@@ -386,15 +369,15 @@ export class BeerFinder {
         break;
       }
 
-      case "Random products:":
+      case 'Random products:':
         this.insertRandomProductItems(PRODUCT_PER_PAGE + 1);
         break;
     }
   }
 
   onNaviTopBtn(event) {
-    if (!event.target.classList.contains("navigation__top")) return;
-    const firstProduct = this.#appTag.querySelector(".product__item");
+    if (!event.target.classList.contains('navigation__top')) return;
+    const firstProduct = this.#appTag.querySelector('.product__item');
 
     this.scrollToElement(firstProduct);
   }
@@ -405,7 +388,7 @@ export class BeerFinder {
     const modalWindow = new Modal();
     modalWindow.show();
 
-    const ids = this.getFavouriteIDs().join("|");
+    const ids = this.getFavouriteIDs().join('|');
 
     this.fetchIDs(ids)
       .then((data) => {
@@ -414,24 +397,21 @@ export class BeerFinder {
 
         showModalWithFavourites();
 
-        const favourites = document.querySelector(".favourites__list");
-        const modalClose = document.querySelector(".modal__close");
-        const backdrop = document.querySelector(".backdrop");
+        const favourites = document.querySelector('.favourites__list');
+        const modalClose = document.querySelector('.modal__close');
+        const backdrop = document.querySelector('.backdrop');
 
-        favourites.addEventListener(
-          "click",
-          this.onFavouritesRemoveBtn.bind(this)
-        );
-        modalClose.addEventListener("click", this.onModalClose);
-        backdrop.addEventListener("click", this.onModalActiveBackdrop);
+        favourites.addEventListener('click', this.onFavouritesRemoveBtn.bind(this));
+        modalClose.addEventListener('click', this.onModalClose);
+        backdrop.addEventListener('click', this.onModalActiveBackdrop);
       })
       .catch((error) => console.error(error));
   }
 
   onLastSearchesButton(event) {
-    if (event.target.nodeName !== "BUTTON") return;
+    if (event.target.nodeName !== 'BUTTON') return;
 
-    const input = this.#appTag.querySelector(".search__input");
+    const input = this.#appTag.querySelector('.search__input');
 
     input.value = event.target.textContent;
 
@@ -451,8 +431,8 @@ export class BeerFinder {
   }
 
   onAddOrRemoveToFavouritesBtn(event) {
-    const isAddBtn = "Add";
-    const isRemoveBtn = "Remove";
+    const isAddBtn = 'Add';
+    const isRemoveBtn = 'Remove';
 
     switch (event.target.textContent.trim()) {
       case isAddBtn:
@@ -466,27 +446,27 @@ export class BeerFinder {
   }
 
   onAddBtn(event) {
-    const isButton = event.target.nodeName === "BUTTON";
-    const isRemove = event.target.textContent === "Add";
+    const isButton = event.target.nodeName === 'BUTTON';
+    const isRemove = event.target.textContent === 'Add';
     if (!isButton && !isRemove) {
       return;
     }
 
     this.addToFavouriteIDs(event.target.dataset.id);
-    setLocalStorage("favoriteIDs", this.getFavouriteIDs());
+    setLocalStorage('favoriteIDs', this.getFavouriteIDs());
     this.setNewQuantityOnFavouritesBtn();
     this.changeBtnStatus();
   }
 
   onRemoveBtn(event) {
-    const isButton = event.target.nodeName === "BUTTON";
-    const isRemove = event.target.textContent === "Remove";
+    const isButton = event.target.nodeName === 'BUTTON';
+    const isRemove = event.target.textContent === 'Remove';
     if (!isButton && !isRemove) {
       return;
     }
 
     this.removeFromFavouriteIDs(event.target.dataset.id);
-    setLocalStorage("favoriteIDs", this.getFavouriteIDs());
+    setLocalStorage('favoriteIDs', this.getFavouriteIDs());
     this.setNewQuantityOnFavouritesBtn();
     this.changeBtnStatus();
   }
@@ -502,8 +482,8 @@ export class BeerFinder {
   }
 
   onProductsItem(event) {
-    const onAddRemoveBtnClick = event.target.hasAttribute("data-id");
-    const isClosestProductItem = event.target.closest(".product__item");
+    const onAddRemoveBtnClick = event.target.hasAttribute('data-id');
+    const isClosestProductItem = event.target.closest('.product__item');
 
     if (onAddRemoveBtnClick || !isClosestProductItem) {
       return;
@@ -520,20 +500,15 @@ export class BeerFinder {
           modalWindow.setContent(this.makeProductCardMarkup(...data));
 
         showModalWithSingleProduct();
-        const modalClose = document.querySelector(".modal__close");
-        const backdrop = document.querySelector(".backdrop");
-        const singleProduct = document.querySelector(".sproduct__content");
-        const addRemoveBtn = singleProduct.querySelector(
-          '[class*="product__button"]'
-        );
+        const modalClose = document.querySelector('.modal__close');
+        const backdrop = document.querySelector('.backdrop');
+        const singleProduct = document.querySelector('.sproduct__content');
+        const addRemoveBtn = singleProduct.querySelector('[class*="product__button"]');
 
-        modalClose.addEventListener("click", this.onModalClose);
-        document.addEventListener("keydown", this.onModalActiveEscape);
-        backdrop.addEventListener("click", this.onModalActiveBackdrop);
-        addRemoveBtn.addEventListener(
-          "click",
-          this.onSingleProductAddRemoveBtn.bind(this)
-        );
+        modalClose.addEventListener('click', this.onModalClose);
+        document.addEventListener('keydown', this.onModalActiveEscape);
+        backdrop.addEventListener('click', this.onModalActiveBackdrop);
+        addRemoveBtn.addEventListener('click', this.onSingleProductAddRemoveBtn.bind(this));
       })
       .catch((error) => console.error(error));
   }
@@ -546,22 +521,22 @@ export class BeerFinder {
   }
 
   onModalClose() {
-    document.querySelector(".backdrop").remove();
+    document.querySelector('.backdrop').remove();
   }
 
   onModalActiveEscape(event) {
-    if (event.code !== "Escape") return;
-    document.querySelector(".backdrop").remove();
+    if (event.code !== 'Escape') return;
+    document.querySelector('.backdrop').remove();
   }
 
   onModalActiveBackdrop(event) {
     if (event.currentTarget !== event.target) return;
-    document.querySelector(".backdrop").remove();
+    document.querySelector('.backdrop').remove();
   }
 
   fetchData(param, pageNumber = this.#pageNumber) {
     return fetch(
-      `${BASE_URL}${BASE_ROOT}?page=${pageNumber}&per_page=${PRODUCT_PER_PAGE}&${BASE_SEARCH_PARAM}=${param}`
+      `${BASE_URL}${BASE_ROOT}?page=${pageNumber}&per_page=${PRODUCT_PER_PAGE}&${BASE_SEARCH_PARAM}=${param}`,
     ).then((response) => {
       if (!response.ok) {
         throw new Error(response.status);
@@ -599,17 +574,15 @@ export class BeerFinder {
   addLastSearches(lastSearch) {
     const processedLastSearch = lastSearch.trim().toLowerCase();
 
-    const filteredArray = this.getLastSearches().filter(
-      (elem) => elem !== processedLastSearch
-    );
+    const filteredArray = this.getLastSearches().filter((elem) => elem !== processedLastSearch);
     this.#lastSearches = [...filteredArray, processedLastSearch];
   }
 
   insertProductItems(data) {
-    const products = this.#appTag.querySelector(".product__list");
+    const products = this.#appTag.querySelector('.product__list');
     const newItems = this.makeProductItemMarkup(data);
 
-    products.insertAdjacentHTML("beforeend", newItems);
+    products.insertAdjacentHTML('beforeend', newItems);
   }
 
   insertRandomProductItems(quantity) {
@@ -657,12 +630,12 @@ export class BeerFinder {
   }
 
   controlNaviTopBtnVisibility() {
-    const naviTopBtn = this.#appTag.querySelector(".navigation__top");
-    const firstProduct = this.#appTag.querySelector(".product__item");
+    const naviTopBtn = this.#appTag.querySelector('.navigation__top');
+    const firstProduct = this.#appTag.querySelector('.product__item');
 
     this.isElemInViewport(firstProduct, true)
-      ? naviTopBtn.classList.add("hidden")
-      : naviTopBtn.classList.remove("hidden");
+      ? naviTopBtn.classList.add('hidden')
+      : naviTopBtn.classList.remove('hidden');
   }
 
   controlNaviNextBtnVisibility(searchParam) {
@@ -671,9 +644,7 @@ export class BeerFinder {
       .then((data) => {
         const isNextProducts = data.length !== 0;
         const hideLoadMore = () =>
-          this.#appTag
-            .querySelector(".navigation__next")
-            .classList.add("hidden");
+          this.#appTag.querySelector('.navigation__next').classList.add('hidden');
 
         if (!isNextProducts) {
           hideLoadMore();
@@ -683,47 +654,40 @@ export class BeerFinder {
   }
 
   switchToAddBtn(element = event.target) {
-    element.classList.replace("product__button--red", "product__button");
-    element.textContent = "Add";
+    element.classList.replace('product__button--red', 'product__button');
+    element.textContent = 'Add';
   }
 
   switchToRemoveBtn(element = event.target) {
-    element.classList.replace("product__button", "product__button--red");
-    element.textContent = "Remove";
+    element.classList.replace('product__button', 'product__button--red');
+    element.textContent = 'Remove';
   }
 
   setNewQuantityOnFavouritesBtn() {
-    const favouritesQuantity = this.#appTag.querySelector(
-      ".button__favourites"
-    ).firstElementChild;
+    const favouritesQuantity = this.#appTag.querySelector('.button__favourites').firstElementChild;
     favouritesQuantity.textContent = this.getFavouriteIDsQuantity();
   }
 
   getProductCardId(event) {
-    if (event.target.classList.contains("product__tagline")) {
-      return event.target.parentNode.parentNode.querySelector(
-        '[class*="product__button"]'
-      ).dataset.id;
-    }
-
-    if (event.target.classList.contains("product__item")) {
-      return event.target.querySelector('[class*="product__button"]').dataset
+    if (event.target.classList.contains('product__tagline')) {
+      return event.target.parentNode.parentNode.querySelector('[class*="product__button"]').dataset
         .id;
     }
 
+    if (event.target.classList.contains('product__item')) {
+      return event.target.querySelector('[class*="product__button"]').dataset.id;
+    }
+
     if (
-      !event.target.classList.contains("product__item") &&
-      !event.target.classList.contains("product__tagline")
+      !event.target.classList.contains('product__item') &&
+      !event.target.classList.contains('product__tagline')
     ) {
-      return event.target.parentNode.querySelector('[class*="product__button"]')
-        .dataset.id;
+      return event.target.parentNode.querySelector('[class*="product__button"]').dataset.id;
     }
   }
 
   changeBtnStatus(ID = event.target.dataset.id) {
-    const buttonsWithID = this.#appTag.querySelectorAll(
-      `button[data-id='${ID}']`
-    );
+    const buttonsWithID = this.#appTag.querySelectorAll(`button[data-id='${ID}']`);
     const isIDinFavourites = this.isFavouritesIncludesProduct(ID);
 
     if (!buttonsWithID) {
@@ -731,9 +695,7 @@ export class BeerFinder {
     }
 
     buttonsWithID.forEach((button) =>
-      isIDinFavourites
-        ? this.switchToRemoveBtn(button)
-        : this.switchToAddBtn(button)
+      isIDinFavourites ? this.switchToRemoveBtn(button) : this.switchToAddBtn(button),
     );
   }
 
