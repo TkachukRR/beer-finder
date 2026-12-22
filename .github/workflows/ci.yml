@@ -1,9 +1,9 @@
 name: CI
 
-# A short check for every pull request: a gitleaks secret scan, ESLint,
-# Prettier, unit tests and a check that styles/main.css is compiled from the
-# current main.scss. Pushes to dev and master are not checked again, their code has
-# already passed as a pull request. Changes in documentation only run nothing.
+# A short check for every pull request: a gitleaks secret scan, formatting, a
+# release build with analyzers (a warning is an error) and the tests. Pushes to dev
+# and master are not checked again, their code has already passed as a pull request.
+# Changes in documentation only run nothing.
 
 on:
   pull_request:
@@ -23,7 +23,7 @@ jobs:
   code:
     name: Code
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,31 +35,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: 'false'
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-dotnet@v5
         if: ${{ !cancelled() }}
         with:
-          node-version: 24
-          cache: npm
+          global-json-file: global.json
 
-      - name: Install the development tools
-        id: install
+      - name: Build
+        id: build
         if: ${{ !cancelled() }}
-        run: npm ci
-
-      - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run lint
+        run: dotnet build --configuration Release
 
       - name: Formatting
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run format:check
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet format --no-restore --verify-no-changes
 
-      - name: Unit tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm test
-
-      - name: Compiled CSS is up to date
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          npm run build:css
-          git diff --exit-code --stat -- styles
+      - name: Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet test --configuration Release --no-build

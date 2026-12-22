@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/BeerFinder/BeerFinder.csproj" />
+  <Project Path="tests/BeerFinder.Tests/BeerFinder.Tests.csproj" />
+</Solution>

@@ -1,0 +1,19 @@
+<div class="history">
+    <h2 class="history__title">Recent searches</h2>
+    <ul class="history__list">
+        @foreach (var query in Queries)
+        {
+            <li @key="query">
+                <button class="chip" type="button" @onclick="() => OnSelected.InvokeAsync(query)">@query</button>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<string> Queries { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSelected { get; set; }
+}
