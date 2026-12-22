@@ -1,0 +1,61 @@
+name: Quality
+
+# The slow checks, only before a release to master: Lighthouse (performance,
+# accessibility, best practices, SEO) and pa11y (WCAG 2.2 AA with axe and
+# HTML_CodeSniffer).
+
+on:
+  pull_request:
+    branches: [master]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Reuse the browser preinstalled on GitHub runners instead of downloading one.
+  CHROME_PATH: /usr/bin/google-chrome
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
+jobs:
+  audits:
+    name: Audits
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Lighthouse
+        run: npx --yes @lhci/cli@0.16.1 autorun
+
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: .local/reports/lighthouse-ci/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Serve the page
+        id: serve
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://localhost:8080/ >/dev/null && exit 0; sleep 1; done
+          echo "Server did not start" && exit 1
+
+      - name: Accessibility (pa11y)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: npx --yes pa11y-ci@5.0.0 --config .pa11yci.cjs
