@@ -1,0 +1,15 @@
+.similar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.similar .chip {
+  text-align: left;
+}
+
+.similar__title {
+  font: 400 22px / 1 var(--heading);
+  letter-spacing: 0.5px;
+  color: var(--amber);
+}

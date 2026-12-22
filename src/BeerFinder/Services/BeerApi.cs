@@ -19,7 +19,7 @@ public sealed partial class BeerApi(HttpClient http, ILogger<BeerApi> logger) : 
     private const string PatternCharacters = @"\^$.*+?()[]{}|";
 
     // The service refuses a page of fewer than 10 or more than 80 beers.
-    private const int MaxPerPage = 80;
+    public const int MaxPerPage = 80;
 
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(8);
 

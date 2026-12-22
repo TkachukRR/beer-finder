@@ -13,6 +13,8 @@ builder.Services.AddScoped<ListStorage>();
 builder.Services.AddScoped<IBeerApi, BeerApi>();
 builder.Services.AddScoped<Catalogue>();
 builder.Services.AddScoped<Favourites>();
+builder.Services.AddScoped<Comparison>();
+builder.Services.AddScoped<SimilarBeers>();
 builder.Services.AddScoped<SearchHistory>();
 
 await builder.Build().RunAsync();

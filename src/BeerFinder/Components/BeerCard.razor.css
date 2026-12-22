@@ -73,7 +73,11 @@
   color: var(--text-soft);
 }
 
-.beer ::deep .button {
+/* Above the name, whose click area covers the whole card. */
+.beer__actions {
   position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: auto;
 }

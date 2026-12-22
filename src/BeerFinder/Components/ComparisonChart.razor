@@ -1,0 +1,41 @@
+<ul class="legend" aria-hidden="true">
+    @foreach (var beer in Beers)
+    {
+        <li><span class="legend__key"></span>@beer.Name</li>
+    }
+</ul>
+
+@foreach (var (title, unit, getValue) in _measures)
+{
+    var values = Beers.Select(getValue).ToList();
+    var largest = values.Max() ?? 0;
+
+    <h3 class="measure__title">@title</h3>
+    <ul class="measure">
+        @foreach (var (beer, value) in Beers.Zip(values))
+        {
+            <li class="measure__row">
+                <span class="visually-hidden">@beer.Name: </span>
+                <span class="measure__bar" style="--share: @GetShare(value, largest)"></span>
+                <span class="measure__value">@(value is null ? "no data" : $"{value}{unit}")</span>
+            </li>
+        }
+    </ul>
+}
+
+<p class="chart__note">Every measure has its own scale: the longest bar is the larger value.</p>
+
+@code {
+    private static readonly (string Title, string Unit, Func<Beer, double?> GetValue)[] _measures =
+    [
+        ("Strength", "% ABV", beer => beer.Abv),
+        ("Bitterness", " IBU", beer => beer.Ibu),
+        ("Colour, higher is darker", " EBC", beer => beer.Ebc),
+    ];
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Beer> Beers { get; set; }
+
+    private static string GetShare(double? value, double largest) =>
+        (value is { } number && largest > 0 ? number / largest : 0).ToString("0.###", CultureInfo.InvariantCulture);
+}
