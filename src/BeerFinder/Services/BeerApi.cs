@@ -1,7 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using System.Text.RegularExpressions;
 using BeerFinder.Models;
 
 namespace BeerFinder.Services;
@@ -15,6 +14,8 @@ public sealed partial class BeerApi(HttpClient http, ILogger<BeerApi> logger) : 
     public const string ApiUrl = "https://punkapi.dev/api/v3";
 
     private const string SavedBeersUrl = "data/beers.json";
+
+    private const string PatternCharacters = @"\^$.*+?()[]{}|";
 
     // The service refuses a page of fewer than 10 or more than 80 beers.
     private const int MaxPerPage = 80;
@@ -33,7 +34,7 @@ public sealed partial class BeerApi(HttpClient http, ILogger<BeerApi> logger) : 
         string name, int page, int perPage, CancellationToken cancellationToken = default)
     {
         // The service puts the name into a regular expression without escaping it.
-        var query = PatternCharacters().Replace(name, "").Trim();
+        var query = string.Concat(name.Where(letter => !PatternCharacters.Contains(letter))).Trim();
         if (query.Length == 0)
         {
             return [];
@@ -115,9 +116,6 @@ public sealed partial class BeerApi(HttpClient http, ILogger<BeerApi> logger) : 
     private async Task<T> GetAsync<T>(string url, JsonTypeInfo<T> type, CancellationToken cancellationToken) =>
         await http.GetFromJsonAsync(url, type, cancellationToken)
         ?? throw new JsonException($"{url} answered null.");
-
-    [GeneratedRegex(@"[\\^$.*+?()\[\]{}|]")]
-    private static partial Regex PatternCharacters();
 
     [LoggerMessage(LogLevel.Warning, "PunkAPI is not available, using the saved catalogue.")]
     private static partial void LogServiceUnavailable(ILogger logger, Exception exception);
