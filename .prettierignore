@@ -1,5 +1,5 @@
 # Compiled from styles/*.scss
-styles/*.css
+styles/main.css
 # Text is wrapped by hand
 *.md
 
