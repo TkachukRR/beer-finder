@@ -1,0 +1,23 @@
+.compare-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  background: var(--panel-raised);
+  border-top: 2px solid var(--amber);
+}
+
+.compare-bar__text {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.compare-bar__text span {
+  font-weight: 400;
+  color: var(--text-soft);
+}

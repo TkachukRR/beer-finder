@@ -1,0 +1,20 @@
+@implements IDisposable
+@inject Comparison Comparison
+
+<button class="button button--quiet @(IsCompared ? "button--active" : "")"
+        type="button"
+        @onclick="() => Comparison.Toggle(Beer)">
+    @(IsCompared ? "Do not compare" : "Compare")
+    <span class="visually-hidden">: @Beer.Name</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public required Beer Beer { get; set; }
+
+    private bool IsCompared => Comparison.Contains(Beer);
+
+    protected override void OnInitialized() => Comparison.Changed += StateHasChanged;
+
+    public void Dispose() => Comparison.Changed -= StateHasChanged;
+}

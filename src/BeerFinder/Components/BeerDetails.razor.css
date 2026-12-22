@@ -39,6 +39,12 @@
   list-style: disc;
 }
 
+.details__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (max-width: 559px) {
   .details {
     flex-direction: column;

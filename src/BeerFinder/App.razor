@@ -2,6 +2,7 @@
 @inject IBeerApi Api
 @inject Catalogue Catalogue
 @inject Favourites Favourites
+@inject Comparison Comparison
 @inject SearchHistory History
 
 <header class="header" id="top">
@@ -56,12 +57,23 @@
     </p>
 </footer>
 
+<CompareBar Beers="Comparison.Beers"
+            OnOpened="() => _isComparisonOpen = true"
+            OnCleared="Comparison.Clear" />
+
 <div class="to-top"><a href="#top">Back to top</a></div>
 
 @if (_openBeer is not null)
 {
-    <Dialog Title="@_openBeer.Name" OnClosed="() => _openBeer = null">
-        <BeerDetails Beer="_openBeer" />
+    <Dialog Title="@_openBeer.Name" OnClosed="() => _openBeer = null" @ref="_details">
+        <BeerDetails @key="_openBeer.Id" Beer="_openBeer" OnSimilarSelected="OpenSimilarAsync" />
+    </Dialog>
+}
+
+@if (_isComparisonOpen)
+{
+    <Dialog Title="Comparison" OnClosed="() => _isComparisonOpen = false">
+        <ComparisonChart Beers="Comparison.Beers" />
     </Dialog>
 }
 
@@ -74,7 +86,9 @@
     private string _text = "";
     private bool _isSavedData;
     private bool _areFavouritesOpen;
+    private bool _isComparisonOpen;
     private Beer? _openBeer;
+    private Dialog? _details;
 
     private bool IsBusy => Catalogue.Status == CatalogueStatus.Loading || Catalogue.IsLoadingMore;
 
@@ -98,6 +112,7 @@
         Api.SavedDataUsed += ShowNotice;
         Catalogue.Changed += StateHasChanged;
         Favourites.Changed += StateHasChanged;
+        Comparison.Changed += StateHasChanged;
         await Catalogue.OpenAsync(BeerFilter.Empty);
     }
 
@@ -106,6 +121,7 @@
         Api.SavedDataUsed -= ShowNotice;
         Catalogue.Changed -= StateHasChanged;
         Favourites.Changed -= StateHasChanged;
+        Comparison.Changed -= StateHasChanged;
     }
 
     private void ShowNotice()
@@ -130,6 +146,13 @@
         {
             History.Add(query);
         }
+    }
+
+    private async Task OpenSimilarAsync(Beer beer)
+    {
+        _openBeer = beer;
+        // The pressed button goes away, the focus must not leave the dialog.
+        await _details!.FocusCloseButtonAsync();
     }
 
     private Task SearchAgainAsync(string query)

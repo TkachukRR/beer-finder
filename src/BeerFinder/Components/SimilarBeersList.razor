@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject SimilarBeers SimilarBeers
+@inject ILogger<SimilarBeersList> Logger
+
+@if (_beers.Count > 0)
+{
+    <h3 class="similar__title">Similar beers</h3>
+    <ul class="similar">
+        @foreach (var beer in _beers)
+        {
+            <li @key="beer.Id">
+                <button class="chip" type="button" @onclick="() => OnSelected.InvokeAsync(beer)">
+                    @beer.Name@(beer.Abv is { } abv ? $", {abv}%" : "")
+                </button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private readonly CancellationTokenSource _closing = new();
+    private IReadOnlyList<Beer> _beers = [];
+
+    [Parameter, EditorRequired]
+    public required Beer Beer { get; set; }
+
+    [Parameter]
+    public EventCallback<Beer> OnSelected { get; set; }
+
+    public void Dispose()
+    {
+        _closing.Cancel();
+        _closing.Dispose();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _beers = await SimilarBeers.FindAsync(Beer, _closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // The visitor has already closed the details.
+        }
+        catch (Exception exception)
+        {
+            // The details are useful without this list.
+            Logger.LogWarning(exception, "Could not load similar beers.");
+        }
+    }
+}

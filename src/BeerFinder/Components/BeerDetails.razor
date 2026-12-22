@@ -25,11 +25,18 @@
                 }
             </ul>
         }
-        <FavouriteButton Beer="Beer" />
+        <SimilarBeersList Beer="Beer" OnSelected="OnSimilarSelected" />
+        <div class="details__actions">
+            <FavouriteButton Beer="Beer" />
+            <CompareButton Beer="Beer" />
+        </div>
     </div>
 </article>
 
 @code {
     [Parameter, EditorRequired]
     public required Beer Beer { get; set; }
+
+    [Parameter]
+    public EventCallback<Beer> OnSimilarSelected { get; set; }
 }
